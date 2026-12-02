@@ -1,0 +1,77 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import request from 'supertest';
+import bcrypt from 'bcryptjs';
+import { app } from '../src/app.js';
+import { prisma } from '../src/db.js';
+import { sign } from '../src/middleware/auth.js';
+
+// Story 2.1 — company-wide cockpit. The endpoint is company-wide, so other test
+// files' events and orders also land in the totals; assertions therefore use
+// this event's scoped per-event entry (deterministic) and before/after deltas
+// for the shared cash figures.
+let ownerToken, fanToken, fan, event;
+const stamp = Date.now();
+const slug = `cockpit-show-${stamp}`;
+
+const own = (r) => r.set('Authorization', `Bearer ${ownerToken}`);
+const GROSS = 20 * 3000 + 3 * 8000; // 84000
+
+beforeAll(async () => {
+  const owner = await prisma.owner.create({
+    data: { email: `owner-ck-${stamp}@subcurrent.test`, name: 'CK Owner', role: 'admin', passwordHash: await bcrypt.hash('x', 4) },
+  });
+  ownerToken = sign({ sub: owner.id, kind: 'owner', role: 'admin' });
+  event = await prisma.event.create({
+    data: {
+      title: 'Cockpit Night', slug, status: 'on_sale', revealMode: 'timed', dropAt: new Date(Date.now() + 86400_000),
+      startAt: new Date(Date.now() + 3600_000), doorsAt: new Date(Date.now() + 1800_000),
+      tiers: { create: [{ name: 'GA', priceCents: 3000, capacity: 100, soldCount: 20 }, { name: 'VIP', priceCents: 8000, capacity: 10, soldCount: 3 }] },
+    },
+  });
+  fan = await prisma.fan.create({
+    data: { email: `ck-fan-${stamp}@subcurrent.test`, name: 'CK Fan', handle: `ckfan${stamp}`.slice(0, 24), passwordHash: await bcrypt.hash('x', 4) },
+  });
+  fanToken = sign({ sub: fan.id, kind: 'fan' });
+});
+
+describe('owner cockpit (Story 2.1)', () => {
+  it('is owner-only', async () => {
+    expect((await request(app).get('/owner/books/cockpit')).status).toBe(401);
+    expect((await request(app).get('/owner/books/cockpit').set('Authorization', `Bearer ${fanToken}`)).status).toBe(403);
+  });
+
+  it('breaks the company down per event, and the trend carries each show', async () => {
+    await own(request(app).post('/owner/books/expenses')).send({ vendor: 'Sound Co', category: 'production', amountCents: 12000, eventSlug: slug });
+    const r = await own(request(app).get('/owner/books/cockpit'));
+    expect(r.status).toBe(200);
+
+    const mine = r.body.perEvent.find((e) => e.slug === slug);
+    expect(mine).toBeTruthy();
+    expect(mine.gross).toBe(GROSS);
+    expect(mine.sold).toBe(23);
+    expect(mine.expenses).toBe(12000);
+    // net is gross minus this event's expenses and costed labor, by construction.
+    expect(mine.net).toBe(mine.gross - mine.expenses - mine.labor);
+
+    expect(r.body.trend.some((t) => t.slug === slug && t.gross === GROSS)).toBe(true);
+    expect(r.body.company.gross).toBeGreaterThanOrEqual(GROSS);
+    expect(r.body.company.events).toBeGreaterThanOrEqual(1);
+    expect(r.body.company.avgNetPerShow).toBe(Math.round(r.body.company.net / r.body.company.events));
+  });
+
+  it('counts paid orders into the cash position', async () => {
+    const before = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
+    await prisma.order.create({ data: { fanId: fan.id, totalCents: 15000, status: 'paid' } });
+    await prisma.order.create({ data: { fanId: fan.id, totalCents: 5000, status: 'refunded' } });
+    await prisma.order.create({ data: { fanId: fan.id, totalCents: 9900, status: 'pending' } });
+    const after = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
+
+    expect(after.collected - before.collected).toBe(15000);
+    expect(after.refunded - before.refunded).toBe(5000);
+    expect(after.pending - before.pending).toBe(9900);
+    expect(after.netCollected).toBe(after.collected - after.refunded);
+    expect(after.position).toBe(after.netCollected - after.spent);
+    expect(after.owedLabor).toBe(after.spent >= 0 ? after.owedLabor : 0); // present and numeric
+    expect(typeof after.owedLabor).toBe('number');
+  });
+});

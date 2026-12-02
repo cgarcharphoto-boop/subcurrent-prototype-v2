@@ -64,3 +64,76 @@ export async function profitAndLoss(eventSlug) {
     net: gross - expenseTotal - laborTotal,
   };
 }
+
+// Company-wide cockpit: every number that runs through Subcurrent in one shape.
+// Composes the all-events P&L, a per-event breakdown (also the trend series),
+// and a cash position built from real Order rows. Read-only; no schema change.
+// Payouts are not tracked yet (Story 2.4), so owed labor is shown as a
+// liability rather than netted out of cash.
+export async function companyCockpit() {
+  const [company, events, orders] = await Promise.all([
+    profitAndLoss(null),
+    prisma.event.findMany({
+      orderBy: { startAt: 'asc' },
+      select: { slug: true, title: true, startAt: true, status: true, doorIn: true, capacity: true },
+    }),
+    prisma.order.findMany({ select: { status: true, totalCents: true } }),
+  ]);
+
+  // Per-event P&L, in date order — doubles as the trend series.
+  const perEvent = [];
+  for (const e of events) {
+    const p = await profitAndLoss(e.slug);
+    perEvent.push({
+      slug: e.slug,
+      title: e.title,
+      startAt: e.startAt,
+      status: e.status,
+      doorIn: e.doorIn,
+      capacity: e.capacity,
+      gross: p.revenue.gross,
+      sold: p.revenue.sold,
+      expenses: p.expenses.total,
+      labor: p.labor.total,
+      net: p.net,
+    });
+  }
+
+  // Cash position from actual orders (recognized P&L gross can differ from cash
+  // collected: comps, multipass and unpaid holds never become paid orders).
+  const cashBy = { paid: 0, pending: 0, refunded: 0, failed: 0 };
+  const orderCount = { paid: 0, pending: 0, refunded: 0, failed: 0 };
+  for (const o of orders) {
+    if (o.status in cashBy) {
+      cashBy[o.status] += o.totalCents;
+      orderCount[o.status] += 1;
+    }
+  }
+  const netCollected = cashBy.paid - cashBy.refunded;
+
+  const eventCount = events.length;
+  return {
+    company: {
+      gross: company.revenue.gross,
+      sold: company.revenue.sold,
+      expenses: company.expenses.total,
+      labor: company.labor.total,
+      net: company.net,
+      events: eventCount,
+      avgNetPerShow: eventCount ? Math.round(company.net / eventCount) : 0,
+    },
+    cash: {
+      collected: cashBy.paid,
+      refunded: cashBy.refunded,
+      pending: cashBy.pending,
+      netCollected,
+      spent: company.expenses.total,
+      owedLabor: company.labor.total, // paid out from the app in Story 2.4
+      position: netCollected - company.expenses.total,
+      orders: orderCount,
+    },
+    perEvent,
+    trend: perEvent.map((e) => ({ slug: e.slug, title: e.title, startAt: e.startAt, gross: e.gross, net: e.net, sold: e.sold })),
+    generatedAt: new Date().toISOString(),
+  };
+}

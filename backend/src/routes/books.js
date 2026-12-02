@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireOwner } from '../middleware/auth.js';
 import { asyncRoute } from '../middleware/errors.js';
-import { profitAndLoss } from '../services/books.js';
+import { profitAndLoss, companyCockpit } from '../services/books.js';
 
 // Owner books: team roster, purchases and bills, and a P&L built from them.
 export const booksRouter = Router();
@@ -113,6 +113,14 @@ booksRouter.get(
   '/pnl',
   asyncRoute(async (req, res) => {
     res.json(await profitAndLoss(req.query.event ? String(req.query.event) : null));
+  })
+);
+
+// ---- Owner cockpit: every company number in one read (Epic 2, Story 2.1) ----
+booksRouter.get(
+  '/cockpit',
+  asyncRoute(async (req, res) => {
+    res.json(await companyCockpit());
   })
 );
 
