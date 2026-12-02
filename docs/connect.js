@@ -219,12 +219,12 @@
     if (!p || !p.classList.contains('on')) return;
     stopCodes();
     stopPoll();
-    var tabs = [['tickets', 'Tickets'], ['feed', 'Feed'], ['msgs', 'Messages'], ['crew', 'Crew'], ['door', 'Door'], ['owner', 'Owner'], ['status', 'Status']];
+    var tabs = [['tickets', 'Tickets'], ['feed', 'Feed'], ['msgs', 'Messages'], ['crew', 'Crew'], ['door', 'Door'], ['owner', 'Owner'], ['cockpit', 'Cockpit'], ['status', 'Status']];
     p.innerHTML = '<header><h2><span style="width:8px;height:8px;border-radius:50%;background:#4CC48D;display:inline-block"></span>Live backend<button class="x" data-sc="close" aria-label="Close">×</button></h2>' +
       '<div id="sc-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button role="tab" data-sc="tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
       }).join('') + '</div></header><div id="sc-body">Loading…</div>';
-    (({ tickets: renderTickets, feed: renderFeed, msgs: renderMsgs, door: renderDoor, crew: renderCrew, owner: renderOwner, status: renderStatus })[tab] || renderTickets)();
+    (({ tickets: renderTickets, feed: renderFeed, msgs: renderMsgs, door: renderDoor, crew: renderCrew, owner: renderOwner, cockpit: renderCockpit, status: renderStatus })[tab] || renderTickets)();
   }
   function body(html) { var b = $('#sc-body'); if (b) b.innerHTML = html; }
 
@@ -462,6 +462,42 @@
         .catch(function (e) { toast('Flyer read failed: ' + e.message, true); var el = $('#sc-o-flyerres'); if (el) el.innerHTML = ''; });
     };
     r.readAsDataURL(file);
+  }
+
+  // ----- Cockpit tab: every company number in one view (Epic 2, Story 2.1) -----
+  function renderCockpit() {
+    if (!owner) { body('<p>Sign in on the Owner tab to see the company cockpit — every number across every show in one place.</p>' + ownerLoginForm()); return; }
+    body('<h3>Company cockpit</h3><p class="muted">Every number that runs through Subcurrent, across all shows.</p><div id="sc-ck">Loading…</div>');
+    ownerApi('/owner/books/cockpit').then(function (d) {
+      var el = $('#sc-ck');
+      if (!el) return;
+      var c = d.company, cash = d.cash;
+      var tiles = '<div class="stats" style="grid-template-columns:repeat(2,1fr)">' +
+        '<div><b>' + money(c.gross) + '</b>Gross sales</div>' +
+        '<div><b>' + money(c.net) + '</b>Net profit</div>' +
+        '<div><b>' + c.sold + '</b>Tickets sold</div>' +
+        '<div><b>' + money(c.avgNetPerShow) + '</b>Avg net / show</div>' +
+        '</div>';
+      var kv = function (k, v, cls) { return '<div class="kv"><span' + (cls ? ' class="' + cls + '"' : '') + '>' + k + '</span><span' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</span></div>'; };
+      var cashCard = '<h3>Cash position</h3><div class="card">' +
+        kv('Collected (paid orders)', money(cash.collected)) +
+        kv('Refunded', '−' + money(cash.refunded), 'muted') +
+        kv('Pending', money(cash.pending), 'muted') +
+        kv('Spent (purchases + bills)', '−' + money(cash.spent), 'muted') +
+        kv('Owed to crew', money(cash.owedLabor) + ' <span class="warn">pay in-app soon</span>', '') +
+        '<div class="kv" style="border-top:1px solid rgba(238,232,255,.14);margin-top:6px;padding-top:8px"><b>Cash on hand</b><b>' + money(cash.position) + '</b></div>' +
+        '</div>';
+      var max = d.perEvent.reduce(function (m, e) { return Math.max(m, e.gross); }, 1);
+      var shows = '<h3>By show</h3>' + (d.perEvent.length ? d.perEvent.map(function (e) {
+        var pct = Math.max(2, Math.round((e.gross / max) * 100));
+        var when = new Date(e.startAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        return '<div class="card"><div class="kv"><b>' + esc(e.title) + '</b><span class="' + (e.net >= 0 ? 'ok' : 'bad') + '">' + money(e.net) + ' net</span></div>' +
+          '<div class="kv"><span class="muted">' + when + ' · ' + e.sold + ' sold</span><span class="muted">' + money(e.gross) + ' gross</span></div>' +
+          '<div style="height:6px;background:#201834;border-radius:3px;overflow:hidden;margin-top:7px"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#9D5BFF,#FF3DC6)"></i></div>' +
+          '</div>';
+      }).join('') : '<p class="muted">No shows on the books yet.</p>');
+      el.innerHTML = tiles + cashCard + shows;
+    }).catch(function (e) { var el = $('#sc-ck'); if (el) el.innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; });
   }
 
   // ----- Status tab -----
