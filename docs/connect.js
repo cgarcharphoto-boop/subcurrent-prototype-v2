@@ -12,6 +12,16 @@
 (function () {
   'use strict';
 
+  // Luxe Dark Editorial theme (Apple-grade restyle). Loaded from the outside so
+  // it restyles the generated app without touching its DOM, and survives any
+  // regeneration of index.html. Loads after the inline <style>, so it wins ties.
+  try {
+    var themeLink = document.createElement('link');
+    themeLink.rel = 'stylesheet';
+    themeLink.href = 'theme.css?v=1';
+    (document.head || document.documentElement).appendChild(themeLink);
+  } catch (e) {}
+
   // Same origin as the app (Vercel serves the API under /api). A file:// copy,
   // localhost or the GitHub Pages mirror falls back to the deployed v2.
   var API_BASE = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)|\.github\.io$/.test(location.hostname)
