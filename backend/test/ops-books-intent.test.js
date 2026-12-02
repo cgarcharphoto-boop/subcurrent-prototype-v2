@@ -42,7 +42,10 @@ const as = (f, r) => r.set('Authorization', `Bearer ${f.token}`);
 
 describe('crew shifts and breaks', () => {
   it('clocks in once, tracks a break, clocks out', async () => {
-    const a = await crew(request(app).post('/crew/clock')).send({ action: 'in' });
+    // Pin the shift to this show so the event-scoped P&L finds it regardless of
+    // what other shows exist in the shared test DB (currentEvent() is ambiguous
+    // across files otherwise).
+    const a = await crew(request(app).post('/crew/clock')).send({ action: 'in', event: slug });
     expect(a.status).toBe(201);
     expect(a.body.shift.out).toBeNull();
     const again = await crew(request(app).post('/crew/clock')).send({ action: 'in' });

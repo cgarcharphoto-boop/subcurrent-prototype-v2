@@ -282,16 +282,19 @@ function shapeShift(s) {
   return { id: s.id, in: s.inAt, out: s.outAt, onBreak: Boolean(s.breakAt), breakSince: s.breakAt, breakMins: s.breakMins, workedMins: shiftMinutes(s) };
 }
 
-const clockSchema = z.object({ action: z.enum(['in', 'out']) });
+// `event` optionally pins the shift to a specific show (mirrors /crew/door and
+// /crew/state). Without it, currentEvent() resolves tonight's show — which is
+// ambiguous when two shows overlap, so callers that know the show pass it.
+const clockSchema = z.object({ action: z.enum(['in', 'out']), event: z.string().max(80).optional() });
 
 crewRouter.post(
   '/clock',
   requireCrew,
   writeLimit,
   asyncRoute(async (req, res) => {
-    const { action } = clockSchema.parse(req.body);
+    const { action, event } = clockSchema.parse(req.body);
     const open = await openShift(req.crew.key);
-    const ev = await currentEvent();
+    const ev = await currentEvent(event);
     let shift;
     if (action === 'in') {
       if (open) return res.json({ shift: shapeShift(open), already: true });
@@ -309,16 +312,16 @@ crewRouter.post(
   })
 );
 
-const breakSchema = z.object({ action: z.enum(['start', 'end']) });
+const breakSchema = z.object({ action: z.enum(['start', 'end']), event: z.string().max(80).optional() });
 
 crewRouter.post(
   '/break',
   requireCrew,
   writeLimit,
   asyncRoute(async (req, res) => {
-    const { action } = breakSchema.parse(req.body);
+    const { action, event } = breakSchema.parse(req.body);
     let open = await openShift(req.crew.key);
-    const ev = await currentEvent();
+    const ev = await currentEvent(event);
     // Starting a break implies you're working; clock in for them rather than refuse.
     if (!open && action === 'start') open = await prisma.crewShift.create({ data: { eventSlug: ev?.slug, byKey: req.crew.key, byName: req.crew.name, dept: req.crew.dept } });
     if (!open) throw httpError(409, 'You are not clocked in');
