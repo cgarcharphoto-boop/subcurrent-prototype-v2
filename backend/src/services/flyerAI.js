@@ -37,7 +37,7 @@ export async function readFlyer({ imageBase64, mediaType = 'image/jpeg' }) {
   try {
     msg = await anthropic.messages.create({
       model: env.anthropicModel,
-      max_tokens: 500,
+      max_tokens: 1024,
       messages: [
         {
           role: 'user',
@@ -46,6 +46,11 @@ export async function readFlyer({ imageBase64, mediaType = 'image/jpeg' }) {
             { type: 'text', text: SCHEMA_PROMPT },
           ],
         },
+        // Prefill the reply with an open brace so the model emits only the JSON
+        // object — no preamble, no ```json fence — and the output always starts
+        // at `{`. Without this the model sometimes added prose and ran past the
+        // token cap before closing the object, leaving unparseable JSON.
+        { role: 'assistant', content: '{' },
       ],
     });
   } catch (err) {
@@ -53,13 +58,30 @@ export async function readFlyer({ imageBase64, mediaType = 'image/jpeg' }) {
     console.warn('flyer AI unavailable:', err.status || '', err.message);
     return { ok: true, mock: true, fallback: 'ai_unavailable', fields: SAMPLE };
   }
-  const text = msg.content.find((b) => b.type === 'text')?.text || '{}';
+  // The prefill `{` is not echoed back, so prepend it, then keep everything
+  // through the final closing brace (drops any trailing text or cutoff).
+  const body = msg.content.find((b) => b.type === 'text')?.text || '';
   let fields;
   try {
-    // Tolerate a ```json fence around the object.
-    fields = JSON.parse(text.replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+    fields = JSON.parse(('{' + body).replace(/[^}]*$/, ''));
   } catch {
-    throw Object.assign(new Error('Model did not return valid JSON'), { status: 502, raw: text });
+    // Don't 502 the owner on a parse miss or a max_tokens cutoff: log it and
+    // fall back to the sample, flagged, like the unavailable path.
+    console.warn('flyer AI parse failed:', msg.stop_reason, JSON.stringify(body).slice(0, 300));
+    return { ok: true, mock: true, fallback: 'parse_failed', fields: SAMPLE };
   }
-  return { ok: true, mock: false, fields };
+  // Normalize to the schema so the UI always gets every field in the right shape.
+  return {
+    ok: true,
+    mock: false,
+    fields: {
+      title: fields.title || '',
+      date: fields.date || '',
+      doors: fields.doors || '',
+      ageLimit: fields.ageLimit || '',
+      genres: fields.genres || '',
+      venueGuess: fields.venueGuess ?? null,
+      lineup: Array.isArray(fields.lineup) ? fields.lineup : [],
+    },
+  };
 }
