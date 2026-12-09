@@ -109,7 +109,12 @@ export async function companyCockpit() {
       orderCount[o.status] += 1;
     }
   }
-  const netCollected = cashBy.paid - cashBy.refunded;
+  // A refunded order was charged and then refunded: fulfillCheckout flips it
+  // paid -> refunded, so it is no longer counted in `paid`. Charged money is
+  // therefore paid + refunded, and what we keep is `paid` alone. (Subtracting
+  // refunds from `paid` would count every refund twice.)
+  const charged = cashBy.paid + cashBy.refunded;
+  const netCollected = cashBy.paid;
 
   const eventCount = events.length;
   return {
@@ -123,7 +128,7 @@ export async function companyCockpit() {
       avgNetPerShow: eventCount ? Math.round(company.net / eventCount) : 0,
     },
     cash: {
-      collected: cashBy.paid,
+      collected: charged,
       refunded: cashBy.refunded,
       pending: cashBy.pending,
       netCollected,

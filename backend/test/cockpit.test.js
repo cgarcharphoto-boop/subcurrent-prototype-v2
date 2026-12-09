@@ -66,12 +66,24 @@ describe('owner cockpit (Story 2.1)', () => {
     await prisma.order.create({ data: { fanId: fan.id, totalCents: 9900, status: 'pending' } });
     const after = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
 
-    expect(after.collected - before.collected).toBe(15000);
+    // Collected = everything charged (paid + refunded); a refund is subtracted once.
+    expect(after.collected - before.collected).toBe(15000 + 5000);
     expect(after.refunded - before.refunded).toBe(5000);
     expect(after.pending - before.pending).toBe(9900);
+    expect(after.netCollected - before.netCollected).toBe(15000);
     expect(after.netCollected).toBe(after.collected - after.refunded);
     expect(after.position).toBe(after.netCollected - after.spent);
-    expect(after.owedLabor).toBe(after.spent >= 0 ? after.owedLabor : 0); // present and numeric
-    expect(typeof after.owedLabor).toBe('number');
+    expect(Number.isInteger(after.owedLabor)).toBe(true);
+  });
+
+  it('a sold-out refund (paid -> refunded) does not reduce kept cash', async () => {
+    const before = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
+    // fulfillCheckout's sold-out path: the order is charged, then flipped to refunded.
+    const o = await prisma.order.create({ data: { fanId: fan.id, totalCents: 4200, status: 'paid' } });
+    await prisma.order.update({ where: { id: o.id }, data: { status: 'refunded' } });
+    const after = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
+    expect(after.netCollected - before.netCollected).toBe(0);
+    expect(after.refunded - before.refunded).toBe(4200);
+    expect(after.collected - before.collected).toBe(4200);
   });
 });
