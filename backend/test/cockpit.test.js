@@ -59,6 +59,21 @@ describe('owner cockpit (Story 2.1)', () => {
     expect(r.body.company.avgNetPerShow).toBe(Math.round(r.body.company.net / r.body.company.events));
   });
 
+  it('per-show rows plus overhead add up to the company total, and unrated crew are named', async () => {
+    const before = (await own(request(app).get('/owner/books/cockpit'))).body;
+    await own(request(app).post('/owner/books/expenses')).send({ vendor: 'Storage unit', category: 'other', amountCents: 7000 });
+    const unratedName = `Nobody ${stamp}`;
+    await prisma.crewShift.create({ data: { byKey: `k-${stamp}`, byName: unratedName, eventSlug: slug, inAt: new Date(Date.now() - 3600_000), outAt: new Date() } });
+    const r = (await own(request(app).get('/owner/books/cockpit'))).body;
+
+    expect(r.unassigned.expenses - before.unassigned.expenses).toBe(7000);
+    const sum = (k) => r.perEvent.reduce((n, e) => n + e[k], 0);
+    expect(sum('expenses') + r.unassigned.expenses).toBe(r.company.expenses);
+    expect(sum('labor') + r.unassigned.labor).toBe(r.company.labor);
+    expect(sum('net') + r.unassigned.net).toBe(r.company.net);
+    expect(r.laborUnrated).toContain(unratedName);
+  });
+
   it('counts paid orders into the cash position', async () => {
     const before = (await own(request(app).get('/owner/books/cockpit'))).body.cash;
     await prisma.order.create({ data: { fanId: fan.id, totalCents: 15000, status: 'paid' } });

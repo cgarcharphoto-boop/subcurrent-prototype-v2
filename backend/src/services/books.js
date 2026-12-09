@@ -116,6 +116,16 @@ export async function companyCockpit() {
   const charged = cashBy.paid + cashBy.refunded;
   const netCollected = cashBy.paid;
 
+  // Expenses and shifts not tied to a show count company-wide but in no show,
+  // so the per-show rows don't add up to the company total on their own.
+  // Surface the difference as overhead instead of leaving a silent gap.
+  const sum = (k) => perEvent.reduce((n, e) => n + e[k], 0);
+  const unassigned = {
+    expenses: company.expenses.total - sum('expenses'),
+    labor: company.labor.total - sum('labor'),
+  };
+  unassigned.net = -(unassigned.expenses + unassigned.labor);
+
   const eventCount = events.length;
   return {
     company: {
@@ -138,6 +148,10 @@ export async function companyCockpit() {
       orders: orderCount,
     },
     perEvent,
+    unassigned,
+    // Shift names with no active roster match or no rate: their hours cost $0
+    // here, so "owed to crew" is understated until they're added to the roster.
+    laborUnrated: company.labor.unrated,
     trend: perEvent.map((e) => ({ slug: e.slug, title: e.title, startAt: e.startAt, gross: e.gross, net: e.net, sold: e.sold })),
     generatedAt: new Date().toISOString(),
   };

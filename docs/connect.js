@@ -487,16 +487,27 @@
         kv('Owed to crew', money(cash.owedLabor) + ' <span class="warn">pay in-app soon</span>', '') +
         '<div class="kv" style="border-top:1px solid rgba(238,232,255,.14);margin-top:6px;padding-top:8px"><b>Cash on hand</b><b>' + money(cash.position) + '</b></div>' +
         '</div>';
-      var max = d.perEvent.reduce(function (m, e) { return Math.max(m, e.gross); }, 1);
-      var shows = '<h3>By show</h3>' + (d.perEvent.length ? d.perEvent.map(function (e) {
-        var pct = Math.max(2, Math.round((e.gross / max) * 100));
+      // One scale for gross and |net| so the two bars compare honestly.
+      var max = d.perEvent.reduce(function (m, e) { return Math.max(m, e.gross, Math.abs(e.net)); }, 1);
+      var bar = function (v, bg) {
+        var pct = v ? Math.max(2, Math.round((Math.abs(v) / max) * 100)) : 0;
+        return '<div style="height:6px;background:#201834;border-radius:3px;overflow:hidden;margin-top:5px"><i style="display:block;height:100%;width:' + pct + '%;background:' + bg + '"></i></div>';
+      };
+      var shows = '<h3>By show</h3>' + (d.perEvent.length ? '<p class="muted">Upper bar gross, lower bar net (red is a loss).</p>' + d.perEvent.map(function (e) {
         var when = new Date(e.startAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
         return '<div class="card"><div class="kv"><b>' + esc(e.title) + '</b><span class="' + (e.net >= 0 ? 'ok' : 'bad') + '">' + money(e.net) + ' net</span></div>' +
           '<div class="kv"><span class="muted">' + when + ' · ' + e.sold + ' sold</span><span class="muted">' + money(e.gross) + ' gross</span></div>' +
-          '<div style="height:6px;background:#201834;border-radius:3px;overflow:hidden;margin-top:7px"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#9D5BFF,#FF3DC6)"></i></div>' +
+          bar(e.gross, 'linear-gradient(90deg,#9D5BFF,#FF3DC6)') +
+          bar(e.net, e.net >= 0 ? '#3DDC97' : '#FF5470') +
           '</div>';
       }).join('') : '<p class="muted">No shows on the books yet.</p>');
-      el.innerHTML = tiles + cashCard + shows;
+      var u = d.unassigned || { expenses: 0, labor: 0, net: 0 };
+      var overhead = (u.expenses || u.labor) ? '<div class="card"><div class="kv"><b>Not tied to a show</b><span class="bad">' + money(u.net) + '</span></div>' +
+        kv('Purchases + bills', '−' + money(u.expenses), 'muted') + kv('Crew hours', '−' + money(u.labor), 'muted') +
+        '<p class="muted" style="margin:6px 0 0">Company overhead. With the shows above, it adds up to the company net.</p></div>' : '';
+      var unrated = (d.laborUnrated && d.laborUnrated.length) ? '<div class="card"><span class="warn">Hours not costed:</span> ' + d.laborUnrated.map(esc).join(', ') +
+        '<p class="muted" style="margin:6px 0 0">These names clocked shifts but have no active roster entry with a rate, so their pay is missing from labor and Owed to crew. Add or fix them on the roster.</p></div>' : '';
+      el.innerHTML = tiles + cashCard + shows + overhead + unrated;
     }).catch(function (e) { var el = $('#sc-ck'); if (el) el.innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; });
   }
 
