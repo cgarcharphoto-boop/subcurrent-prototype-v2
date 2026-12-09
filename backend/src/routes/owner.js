@@ -177,7 +177,10 @@ ownerRouter.post(
       post = await prisma.post.create({
         data: {
           ownerId: req.auth.sub, authorName: 'Subcurrent', fromTeam: true, text: body.text, eventSlug: body.eventSlug || null,
-          pinned: Boolean(body.pin), imageData: body.image || null, status: platforms.includes('app') ? 'visible' : 'removed',
+          // Not posting to the app: keep the row out of every feed (lists only show
+          // 'visible'/'held') but still serve its image, so Meta can fetch it.
+          // 'removed' would 404 the image and fail the Instagram post.
+          pinned: Boolean(body.pin), imageData: body.image || null, status: platforms.includes('app') ? 'visible' : 'broadcast_only',
         },
       });
     }

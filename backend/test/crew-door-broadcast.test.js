@@ -133,6 +133,20 @@ describe('broadcast', () => {
     const hist = await own(request(app).get('/owner/broadcasts'));
     expect(hist.body[0].platforms).toEqual(['app', 'facebook', 'x']);
   });
+
+  it('a broadcast without the app still serves its image to Meta, but stays out of the feed', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    const text = `Socials only ${Date.now()}`;
+    const r = await own(request(app).post('/owner/broadcast')).send({ text, platforms: ['facebook', 'instagram'], image: png });
+    expect(r.status).toBe(201);
+    const b = await prisma.broadcast.findUnique({ where: { id: r.body.id } });
+    expect(b.postId).toBeTruthy();
+    const img = await request(app).get(`/feed/${b.postId}/image`);
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toMatch(/image\/png/);
+    const feed = await request(app).get('/feed');
+    expect(feed.body.posts.some((p) => p.text === text)).toBe(false);
+  });
 });
 
 describe('night report', () => {
