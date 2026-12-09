@@ -18,8 +18,13 @@
   try {
     var themeLink = document.createElement('link');
     themeLink.rel = 'stylesheet';
-    themeLink.href = 'theme.css?v=1';
+    themeLink.href = 'theme.css?v=3';
     (document.head || document.documentElement).appendChild(themeLink);
+    // iPadOS-style adaptive pointer (mouse/trackpad only; see cursor.js).
+    var cursorScript = document.createElement('script');
+    cursorScript.src = 'cursor.js?v=1';
+    cursorScript.defer = true;
+    (document.head || document.documentElement).appendChild(cursorScript);
   } catch (e) {}
 
   // Same origin as the app (Vercel serves the API under /api). A file:// copy,

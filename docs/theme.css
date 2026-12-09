@@ -311,3 +311,265 @@ button:active, [role="button"]:active, .seg button:active, .chips-row button:act
     transition-duration: .001ms !important;
   }
 }
+
+/* ============================================================================
+   12. ROUND 3: ONE SYSTEM (2026-12-08)
+   Retires the last HUD-era leftovers (2px corners, hard offset "brutalist"
+   shadows, monospace ALL-CAPS micro-labels, 3px accent rails, scanlines) so
+   all three portals read as one calm, professional product. The amount of
+   motion is unchanged: every existing animation stays, restyled from stepped
+   and neon to smooth and soft. The iPadOS-style pointer lives in cursor.js.
+   ========================================================================== */
+:root {
+  --r-xs: 8px;    /* small tiles, badges */
+  --r-sm: 12px;   /* controls, inputs, list rows */
+  --r-md: 16px;   /* cards */
+  --r-lg: 22px;   /* stages, sheets, big panels */
+  --label: 600 12.5px/1.3 var(--font);
+  --glass: color-mix(in srgb, #120D1C 78%, transparent);
+}
+
+/* ---- 12a. Shadows: one soft, realistic depth everywhere ----------------- */
+.ev-date, .cf-img, .flyer.flyer-art, .xp-card, .t-card, .tp-card,
+.k-urgent .tp-card, .k-capacity .tp-card, .ops-flash, .ops-flash.k-urgent,
+.ops-flash.k-capacity, .t-ping.mini .tp-card {
+  box-shadow: var(--shadow) !important;
+}
+.k-urgent .tp-card, .k-capacity .tp-card, .ops-flash.k-urgent, .ops-flash.k-capacity {
+  box-shadow: 0 0 0 1px rgba(255, 61, 198, .55), var(--shadow) !important;
+}
+
+/* ---- 12b. Continuous corners by role ------------------------------------ */
+.ev-date, .t-k, .ops-p span, .t-hash, .xp-badge, .t-un, .fl-night { border-radius: var(--r-xs) !important; }
+.xp-tg, .chip-btn, .wk-ch button, .t-dot, .xp-st, .t-ros li em { border-radius: 999px !important; }
+#xpText, .ops-form select, .ops-form input, .t-alerts li, .t-tasks li,
+.t-chans button, .ops-p, .ops-feed li, .nav, .sc-res, .xp-img { border-radius: var(--r-sm) !important; }
+.t-card, .cap, .xp-card, .tp-card, .ops-flash, .t-ping.mini .tp-card { border-radius: var(--r-md) !important; }
+.wk-stage, .sc-view { border-radius: var(--r-lg) !important; }
+.cap-bar, .ops-ack { border-radius: 999px !important; }
+.t-send input { border-radius: 999px !important; padding-left: 16px !important; }
+/* People are circles (as everywhere on Apple platforms); the team avatars
+   were 2px squares. */
+.tav { border-radius: 50% !important; }
+/* Task checkboxes become Reminders-style rings. */
+.t-chk { border-radius: 50% !important; border-color: color-mix(in srgb, var(--uv) 70%, var(--ink-3)) !important; }
+/* Chat bubbles: soft, with the speaking corner tucked. */
+.t-thread li > div { border-radius: 18px 18px 18px 6px !important; }
+.t-thread li.me > div { border-radius: 18px 18px 6px 18px !important; background: linear-gradient(165deg, #5B2BB0, #3A1478) !important; border-color: transparent !important; }
+
+/* ---- 12c. Labels: calm sentence case instead of mono ALL-CAPS ---------- */
+.kicker, .nav-h, .t-h h2, .ops-h, .xp-lbl, .tp-k, .cap-h, .cap-f, .xp-cnt,
+.t-dot, .xp-st, .t-ros li em, .t-ros li span, .ops-p small, .ops-kpis em,
+.xp-lp, .wk-state, .wk-ch button, .chip-btn, .xp-tg, .ops-inc .num {
+  font-family: var(--font) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.kicker, .nav-h, .t-h h2, .ops-h, .xp-lbl, .tp-k {
+  font: var(--label) !important;
+  color: var(--ink-2) !important;
+}
+.t-h { padding-top: 20px !important; }
+.t-h h2 { font-size: 15px !important; font-weight: 700 !important; color: var(--ink) !important; letter-spacing: -.01em !important; }
+.cap-h, .cap-f { font-size: 12.5px !important; }
+.t-big, .wk-ptt span { font-family: var(--font) !important; letter-spacing: -.01em; }
+.wk-ptt span { letter-spacing: .02em !important; }
+.wk-ptt small { font-family: var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.t-big { color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+.sc-res b { font-family: var(--font) !important; letter-spacing: -.01em !important; text-transform: none !important; }
+
+/* Status chips: a soft tinted pill with a dot, not an outlined box. */
+.t-dot { border: 0 !important; padding: 5px 10px 5px 9px !important; background: rgba(244,241,251,.07); display: inline-flex; align-items: center; gap: 6px; font-size: 12px !important; font-weight: 600; }
+.t-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.t-dot.on { background: rgba(79,192,141,.14); color: #7BE0B0 !important; }
+.t-dot.break { background: rgba(231,182,74,.14); color: var(--warn) !important; }
+
+/* ---- 12d. Rows: hairline surfaces; the colored icon tile carries state -- */
+.t-alerts li, .ops-feed li, .t-tasks li, .t-chans button, .ops-p {
+  border: 1px solid var(--line) !important;
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)) !important;
+}
+.ops-p:hover { transform: none !important; border-color: var(--line-strong) !important; }
+.t-ros li { border-left-width: 1px !important; }
+.t-ros li.now { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.t-ros li em { background: var(--uv) !important; padding: 3px 8px !important; font-size: 11px !important; font-weight: 600; }
+.t-hash { border-color: transparent !important; background: rgba(157,91,255,.16); }
+.cap { border-color: var(--line) !important; background: linear-gradient(165deg, var(--surface-2), var(--surface)) !important; }
+.cap.cap-warn { border-color: rgba(231,182,74,.5) !important; }
+.cap.cap-held { border-color: rgba(255,61,198,.6) !important; box-shadow: 0 0 0 1px rgba(255,61,198,.35), var(--shadow) !important; }
+.cap-bar { height: 6px !important; background: rgba(244,241,251,.07) !important; }
+.cap-bar i { border-radius: 999px; }
+.t-card { background: linear-gradient(165deg, var(--surface-2), var(--surface)) !important; border-color: var(--line) !important; }
+
+/* Inputs: one calm style everywhere, with a soft focus halo. */
+#xpText, .ops-form select, .ops-form input, .t-send input {
+  background: rgba(244,241,251,.04) !important;
+  border: 1px solid var(--line-strong) !important;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+#xpText:focus, .ops-form select:focus, .ops-form input:focus, .t-send input:focus {
+  outline: none !important;
+  border-color: color-mix(in srgb, var(--uv) 70%, white) !important;
+  box-shadow: 0 0 0 4px rgba(157,91,255,.22) !important;
+}
+.t-send { background: var(--glass) !important; -webkit-backdrop-filter: saturate(1.4) blur(20px); backdrop-filter: saturate(1.4) blur(20px); }
+
+/* Broadcast composer toggles: pills with a calm selected state. */
+.xp-tg[aria-pressed=true], .chip-btn[aria-pressed=true], .wk-ch button[aria-pressed=true] {
+  border-color: transparent !important;
+  background: rgba(157,91,255,.26) !important;
+  box-shadow: inset 0 0 0 1px rgba(198,166,255,.45) !important;
+  color: #fff !important;
+}
+.xp-tg.all { clip-path: none !important; }
+.xp-iss { border-left: 0 !important; border-radius: var(--r-sm); background: rgba(255,61,198,.1) !important; }
+.xp-noimg { border-radius: var(--r-sm) !important; }
+
+/* ---- 12e. Same motion, refined ------------------------------------------ */
+/* Tab bar: sentence-case labels, frosted, and the equalizer indicator keeps
+   bouncing, but as three soft bars on a smooth curve rather than a stepped
+   neon strip. */
+.tabbar {
+  background: color-mix(in srgb, #07050C 82%, transparent) !important;
+  -webkit-backdrop-filter: saturate(1.5) blur(24px);
+  backdrop-filter: saturate(1.5) blur(24px);
+  border-top: 1px solid var(--line) !important;
+}
+.tabbar button { font-size: 10.5px !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 600 !important; }
+.tabbar button:after, .nav[aria-current=page]:after {
+  width: 14px !important; height: 7px !important; margin-left: -7px !important; bottom: -1px !important;
+  background: linear-gradient(var(--uv-ink), var(--uv-ink)) 0 100% / 3px 100% no-repeat,
+              linear-gradient(var(--uv-ink), var(--uv-ink)) 50% 100% / 3px 60% no-repeat,
+              linear-gradient(var(--uv-ink), var(--uv-ink)) 100% 100% / 3px 80% no-repeat !important;
+  opacity: 0 !important;
+  border-radius: 1px;
+}
+.tabbar button[aria-current=page]:after { opacity: .9 !important; animation: sc-eq 1.1s var(--ease) infinite alternate !important; }
+.nav[aria-current=page]:after { opacity: .9 !important; margin-left: auto !important; animation: sc-eq 1.1s var(--ease) infinite alternate !important; }
+@keyframes sc-eq {
+  0%   { background-size: 3px 45%, 3px 100%, 3px 65%; }
+  50%  { background-size: 3px 100%, 3px 50%, 3px 90%; }
+  100% { background-size: 3px 70%, 3px 85%, 3px 40%; }
+}
+.tabbar button[aria-current=page] svg { filter: none !important; }
+.tb-puck { height: 3px !important; border-radius: 999px !important; box-shadow: none !important; background: var(--uv-ink) !important; }
+.nav[aria-current=page] { background: rgba(157,91,255,.14) !important; box-shadow: none !important; }
+.nav:hover { transform: none !important; }
+
+/* Door scanner: same sweeping line, now a soft light rather than a laser. */
+.sc-view { background: radial-gradient(120% 90% at 50% 40%, #140D22, #07050C) !important; }
+.sc-view .b { border-width: 3px !important; border-color: rgba(198,166,255,.85) !important; border-radius: 6px; }
+.sc-view .tl { border-top-left-radius: 14px !important; } .sc-view .tr { border-top-right-radius: 14px !important; }
+.sc-view .bl { border-bottom-left-radius: 14px !important; } .sc-view .br { border-bottom-right-radius: 14px !important; }
+.sc-view .laser { height: 2px !important; border-radius: 999px; background: linear-gradient(90deg, transparent, #C6A6FF 20%, #fff 50%, #C6A6FF 80%, transparent) !important; box-shadow: 0 0 18px 2px rgba(157,91,255,.45) !important; animation-timing-function: cubic-bezier(.45,0,.55,1) !important; }
+.sc-res { background: var(--glass) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-color: var(--line-strong) !important; }
+
+/* Walkie: same live bars and hold-to-talk feedback, softer light. */
+.wk-scope i { border-radius: 999px !important; background: var(--uv-ink) !important; }
+.wk-stage { background: radial-gradient(circle at 50% 45%, #1A1030, #07050C 72%) !important; border-color: var(--line) !important; }
+.wk-stage.tx .wk-ptt { box-shadow: 0 0 0 10px rgba(255,61,198,.16), 0 18px 48px -12px rgba(255,61,198,.6), inset 0 2px 8px rgba(0,0,0,.35) !important; }
+
+/* Takeover ping: same pulsing ring, a soft breathing glow instead of a
+   hard double frame. */
+.tp-ring { box-shadow: inset 0 0 0 2px rgba(198,166,255,.7), inset 0 0 80px rgba(157,91,255,.35) !important; animation-timing-function: cubic-bezier(.45,0,.55,1) !important; }
+.k-urgent .tp-ring, .k-capacity .tp-ring { box-shadow: inset 0 0 0 2px rgba(255,61,198,.8), inset 0 0 90px rgba(255,61,198,.35) !important; }
+.tp-card { background: linear-gradient(170deg, #1B1230, #0B0812) !important; border-color: var(--line-strong) !important; }
+.st-posting { animation: sc-pulse 1.2s var(--ease) infinite !important; }
+html.playing .hud .live:after { animation: sc-pulse 1.4s var(--ease) infinite !important; }
+
+/* Scanlines over the whole app read as a cheap filter: removed. */
+.app:after { display: none !important; }
+/* The hero's telemetry labels stay as brand flavor, just quieter. */
+.hud { opacity: .62; }
+/* The desktop backdrop's light streaks keep moving, at a whisper. */
+#flow3d { opacity: .38; }
+
+/* ---- 12f. Toasts: frosted capsules that never fight the tab bar --------- */
+.toast {
+  background: color-mix(in srgb, #F4F1FB 92%, transparent) !important;
+  color: #0C0912 !important;
+  border-radius: 999px !important;
+  padding: 11px 18px !important;
+  box-shadow: 0 12px 32px -10px rgba(0,0,0,.7) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+
+/* Live layer (connect.js). `html #id` outranks its injected #id rules. */
+html #sc-pill {
+  font: 600 12.5px/1 var(--font, system-ui);
+  background: var(--glass); border-color: var(--line-strong);
+  -webkit-backdrop-filter: saturate(1.4) blur(20px); backdrop-filter: saturate(1.4) blur(20px);
+  padding: 9px 14px 9px 12px;
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+html #sc-pill .dot { box-shadow: 0 0 0 3px rgba(79,192,141,.18); }
+/* Step aside while a toast is speaking, instead of covering it. */
+body:has(.toast.on) #sc-pill { opacity: 0; transform: translateY(6px); pointer-events: none; }
+html #sc-panel {
+  font: 14px/1.45 var(--font, system-ui);
+  background: color-mix(in srgb, #0D0A14 94%, transparent);
+  border-color: var(--line-strong); border-radius: var(--r-lg);
+  -webkit-backdrop-filter: saturate(1.4) blur(28px); backdrop-filter: saturate(1.4) blur(28px);
+  box-shadow: 0 1px 1px rgba(0,0,0,.4), 0 30px 80px -20px rgba(0,0,0,.85);
+}
+html #sc-panel.on { animation: sc-rise .38s var(--ease) both; }
+html #sc-panel header { background: transparent; }
+html #sc-tabs button { font-family: var(--font, system-ui); border-radius: 999px; border-bottom: 0; padding: 7px 11px; }
+html #sc-tabs button[aria-selected=true] { background: rgba(157,91,255,.22); color: #fff; }
+html #sc-tabs { padding-bottom: 10px; gap: 2px; }
+html #sc-body h3 { text-transform: none; letter-spacing: -.01em; font-size: 14px; color: var(--ink); }
+html #sc-body input, html #sc-body select, html #sc-body textarea, html #sc-body .th,
+html #sc-body .b, html #sc-body .acts button, html #sc-body .who .t { font-family: var(--font, system-ui); }
+html #sc-body .b { background: linear-gradient(180deg, #A979FF, #8C47F2 58%, #7A2FE0); color: #fff; border-radius: var(--r-sm); min-height: 40px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+html #sc-body .b.g { background: rgba(244,241,251,.04); }
+html #sc-body .card, html #sc-body .post, html #sc-body .th { border-radius: var(--r-md); }
+html #sc-panel .sc-cm.al, html #sc-panel .sc-ping { border-left: 0; box-shadow: inset 3px 0 0 #9D5BFF; border-radius: var(--r-sm); }
+/* Notices drop in from the top like iOS banners, clear of every tab bar. */
+html #sc-toast {
+  top: calc(72px + env(safe-area-inset-top)); bottom: auto;
+  transform: translate(-50%, -14px);
+  font: 600 13.5px/1.4 var(--font, system-ui);
+  background: var(--glass); border: 1px solid var(--line-strong); border-radius: 18px;
+  padding: 12px 16px; width: max-content; max-width: min(460px, calc(100vw - 32px));
+  box-shadow: 0 18px 48px -16px rgba(0,0,0,.8);
+  -webkit-backdrop-filter: saturate(1.4) blur(24px); backdrop-filter: saturate(1.4) blur(24px);
+  transition: opacity .3s var(--ease), transform .45s var(--ease-spring);
+}
+html #sc-toast::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #4FC08D; vertical-align: 1px; }
+html #sc-toast.bad::before { background: var(--bad); }
+html #sc-toast.on { transform: translate(-50%, 0); }
+
+/* ---- 12g. The pointer (cursor.js adds html.sc-pointer on mouse devices) - */
+html.sc-pointer, html.sc-pointer * { cursor: none !important; }
+#sc-cursor {
+  position: fixed; left: 0; top: 0; z-index: 2147483000;
+  pointer-events: none; will-change: transform, width, height;
+  border-radius: 999px;
+  background: rgba(244, 241, 251, .34);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 2px 10px rgba(0,0,0,.35);
+  -webkit-backdrop-filter: blur(3px) saturate(1.6); backdrop-filter: blur(3px) saturate(1.6);
+  opacity: 0; transition: opacity .2s var(--ease), background-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+#sc-cursor.on { opacity: 1; }
+/* Over a control it becomes a soft highlight hugging the control's shape. */
+#sc-cursor.hl {
+  background: rgba(244, 241, 251, .09);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 10px 30px -12px rgba(0,0,0,.6);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Over text it becomes the insertion beam. */
+#sc-cursor.beam { background: var(--uv-ink); box-shadow: 0 0 0 1px rgba(0,0,0,.25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) { #sc-cursor { display: none !important; } }
+
+/* ---- 12h. Chart palette in the same family as the rest of the app ------ */
+/* Profit/loss use the app's status colors (the generated charts drew profit
+   in an unrelated bright blue); categorical series stay distinct but in
+   key with the UV and jewel accents. */
+:root {
+  --pos: #4FC08D; --neg: #FF6B82; --tot: #8A80AE;
+  --rv1: #9D5BFF; --rv2: #E061F0; --rv3: #4FC08D; --rv4: #E7B64A;
+  --ex1: #7C8CFF; --ex2: #E061F0; --ex3: #4FC08D; --ex4: #E7B64A; --ex5: #C6A6FF; --ex6: #3E9C6B;
+}
+
+/* Tags ("Prototype", "Demo numbers"): sentence case like every other label. */
+.proto, .proto-tag { text-transform: none !important; letter-spacing: .01em !important; font-size: 12px !important; }
