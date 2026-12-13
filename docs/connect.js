@@ -23,30 +23,49 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=5';
+    studioLink.href = 'studio.css?v=8';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
-    // The Subcurrent emblem, cut into a thick floating glass plate (studio.css), sits at the top of
-    // the welcome / sign-in sheet and tilts in 3D with the pointer, a finger or the phone's motion.
-    // Its layers are masks made from the supplied logo: emblem-wave, emblem-sc and emblem-carve.
+    // The welcome stage, at the top of the welcome / sign-in sheet. Back to front:
+    //   - sc-stage.js: a wireframe spectrogram waving like a ribbon, and a dot orb on its plane
+    //   - the shadows the glass casts onto that plane, well below it
+    //   - two glass cut-outs floating above: the emblem (its outline follows the spikes; the
+    //     gaps between spikes are engraved, S and C embossed) and the SUBCURRENT wordmark.
+    // The masks are made from the supplied logo (emblem-*.png, word-*.png); studio.css builds
+    // the glass. It all tilts with the pointer, a finger or the phone's motion.
+    var stageScript = document.createElement('script');
+    stageScript.src = 'sc-stage.js?v=2';
+    stageScript.defer = true;
+    (document.head || document.documentElement).appendChild(stageScript);
+    var plate = function (kind, inner) {
+      return '<div class="gp gp-' + kind + '"><div class="gp-body">' +
+        '<i class="gl gl-face"></i><i class="gl gl-lit"></i><i class="gl gl-shade"></i>' +
+        '<i class="gl gl-cyan"></i><i class="gl gl-mag"></i>' + inner +
+        '</div><i class="gl gl-glare"></i></div>';
+    };
     var mountWelcome = function () {
       var ob = document.querySelector('#sheet .ob');
       if (!ob || ob.querySelector('.sc-logo')) return;
       var host = document.createElement('div');
       host.className = 'sc-logo';
       host.setAttribute('role', 'img');
-      host.setAttribute('aria-label', 'Subcurrent emblem on a floating glass plate');
-      host.innerHTML = '<div class="sc-float"><div class="sc-plate">' +
-        '<i class="em em-carve"></i><i class="em em-carve-shade"></i><i class="em em-carve-lit"></i>' +
-        '<i class="em em-wave"></i>' +
-        '<span class="em-sc-cast"><i class="em em-sc"></i><i class="em em-sc-lit"></i><i class="em em-sc-shade"></i></span>' +
-        '</div></div><i class="sc-shadow"></i>';
+      host.setAttribute('aria-label', 'Subcurrent');
+      host.innerHTML = '<canvas class="sc-bg" aria-hidden="true"></canvas>' +
+        '<div class="sc-cast" aria-hidden="true"><i class="cast cast-em"></i><i class="cast cast-word"></i></div>' +
+        '<div class="sc-float"><div class="sc-tilt">' +
+        plate('em', '<i class="gl em-carve"></i><i class="gl em-carve-shade"></i><i class="gl em-carve-lit"></i>' +
+          '<i class="gl em-wave"></i><span class="emboss"><i class="gl em-sc"></i><i class="gl em-sc-lit"></i><i class="gl em-sc-shade"></i></span>') +
+        plate('word', '<span class="emboss"><i class="gl wd-text"></i><i class="gl wd-lit"></i><i class="gl wd-shade"></i></span>') +
+        '</div></div>';
       ob.insertBefore(host, ob.firstChild);
+      var go = function () { window.SCStage ? SCStage.mount(host.querySelector('.sc-bg'), host) : setTimeout(go, 60); };
+      go();
     };
     var tiltLogo = function (el, x, y) { // x, y from -0.5 to 0.5
       el.style.setProperty('--lx', (y * -14).toFixed(2) + 'deg');
       el.style.setProperty('--ly', (x * 18).toFixed(2) + 'deg');
+      el.style.setProperty('--sx', (x * -22).toFixed(1) + 'px'); // the cast shadow slides the other way
     };
     document.addEventListener('pointermove', function (e) {
       var el = document.querySelector('#sheet .sc-logo');
