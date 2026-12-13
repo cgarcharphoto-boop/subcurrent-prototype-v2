@@ -23,21 +23,35 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=3';
+    studioLink.href = 'studio.css?v=4';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
-    // The 3D Subcurrent waveform (sc3d.js) sits at the top of the welcome / sign-in sheet.
-    var sc3dScript = document.createElement('script');
-    sc3dScript.src = 'sc3d.js?v=2';
-    (document.head || document.documentElement).appendChild(sc3dScript);
+    var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    // The original Subcurrent logo sits at the top of the welcome / sign-in sheet, and tilts
+    // in 3D with the pointer, a finger or the phone's motion.
     var mountWelcome = function () {
       var ob = document.querySelector('#sheet .ob');
-      if (!ob || !window.SC3D || ob.querySelector('.sc3d')) return;
+      if (!ob || ob.querySelector('.sc-logo')) return;
       var host = document.createElement('div');
+      host.className = 'sc-logo';
+      host.innerHTML = '<img src="subcurrent-logo.png" alt="Subcurrent" width="1400" height="1083">';
       ob.insertBefore(host, ob.firstChild);
-      window.SC3D.mount(host);
     };
-    sc3dScript.onload = mountWelcome;
+    var tiltLogo = function (el, x, y) { // x, y from -0.5 to 0.5
+      el.style.setProperty('--lx', (y * -14).toFixed(2) + 'deg');
+      el.style.setProperty('--ly', (x * 18).toFixed(2) + 'deg');
+    };
+    document.addEventListener('pointermove', function (e) {
+      var el = document.querySelector('#sheet .sc-logo');
+      if (!el || !motionOK()) return;
+      var r = el.getBoundingClientRect();
+      tiltLogo(el, Math.max(-.5, Math.min(.5, (e.clientX - r.left) / r.width - .5)), Math.max(-.5, Math.min(.5, (e.clientY - r.top) / r.height - .5)));
+    }, { passive: true });
+    window.addEventListener('deviceorientation', function (e) {
+      var el = document.querySelector('#sheet .sc-logo');
+      if (!el || e.gamma == null || !motionOK()) return;
+      tiltLogo(el, Math.max(-.5, Math.min(.5, e.gamma / 50)), Math.max(-.5, Math.min(.5, (e.beta - 45) / 60)));
+    });
     var watchSheet = function () {
       var sheet = document.getElementById('sheet');
       if (!sheet) return setTimeout(watchSheet, 200);
@@ -68,7 +82,6 @@
         }
       }
     };
-    var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
     document.addEventListener('scroll', function (e) {
       if (e.target && e.target.id === 'appBody' && !pxQueued) { pxQueued = true; requestAnimationFrame(parallax); }
     }, { capture: true, passive: true });

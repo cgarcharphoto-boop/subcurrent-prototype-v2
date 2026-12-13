@@ -259,7 +259,7 @@ html.studio .chrome .seg button[aria-pressed=true] {
 html.studio .chrome .demo-btn { border-radius: 999px; border: 0; background: rgba(255,255,255,.06); box-shadow: var(--n-row-edge); color: var(--n-ink); }
 html.studio .chrome .demo-btn[aria-expanded=true] { background: var(--n-frost); color: #0B0E1E; }
 
-/* ---- Welcome: the first-run sheet, with the waveform in 3D ------------------------ */
+/* ---- Welcome: the first-run sheet, with the original logo ------------------------- */
 html.studio #fanView .sheet {
   background: rgba(14, 12, 34, .82);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
@@ -280,23 +280,6 @@ html.studio #fanView .ob .display {
   text-shadow: none !important;
 }
 html.studio #fanView .ob .center-link { color: var(--n-ink-2); font-weight: 550; }
-html.studio .sc3d { position: relative; height: 250px; margin: 0 -18px 4px; overflow: hidden; }
-html.studio .sc3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-html.studio .sc3d-glow { filter: blur(14px) saturate(140%); opacity: .85; mix-blend-mode: screen; }
-html.studio .sc3d-floor {
-  position: absolute; left: -40%; right: -40%; bottom: -10px; height: 140px;
-  transform: perspective(240px) rotateX(62deg); transform-origin: 50% 100%;
-  background: linear-gradient(rgba(91,225,255,.2) 1px, transparent 1px) 0 0/100% 24px, linear-gradient(90deg, rgba(91,59,217,.24) 1px, transparent 1px) 0 0/32px 100%;
-  -webkit-mask: linear-gradient(transparent, #000 35%, transparent 95%);
-  mask: linear-gradient(transparent, #000 35%, transparent 95%);
-}
-html.studio .sc3d-mark {
-  position: absolute; left: 50%; top: 50%;
-  transform: translate(-50%, -54%) skewX(-14deg);
-  font-stretch: 125%; font-weight: 900; font-size: 40px; letter-spacing: .02em; line-height: 1; color: #fff;
-  text-shadow: -2px 0 rgba(255,60,200,.8), 2px 0 rgba(60,225,255,.8), 0 0 24px rgba(91,59,217,.9);
-  pointer-events: none;
-}
 
 /* ---- Home --------------------------------------------------------------------------- */
 html.studio #fanView .hero.sc-hero { display: none !important; }
@@ -674,18 +657,6 @@ html.studio #fanView .t3:hover { box-shadow: var(--n-edge) !important; }
 html.studio #fanView .np #terrain { margin: 8px 0 0; }
 html.studio #fanView .cf-img { -webkit-box-reflect: below 6px linear-gradient(transparent 70%, rgba(255,255,255,.16)); }
 
-/* welcome: the SC in dark crystal with a bright, fringed edge */
-html.studio .sc3d-glow { opacity: .4; filter: blur(16px); }
-html.studio .sc3d { cursor: grab; touch-action: pan-y; }
-html.studio .sc3d:active { cursor: grabbing; }
-html.studio .sc3d-mark {
-  color: transparent;
-  background: linear-gradient(168deg, #8F86E8 0%, #2A2170 30%, #0B0820 55%, #23185A 80%, #6C5BD6 100%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-stroke: 1px rgba(236,232,255,.85);
-  text-shadow: none;
-  filter: drop-shadow(-1px 0 0 rgba(91,225,255,.8)) drop-shadow(1px 0 0 rgba(255,80,200,.75)) drop-shadow(0 6px 14px rgba(0,0,0,.9));
-}
 
 /* glare: a faint highlight that follows the pointer, and a slow sweep of light */
 html.studio #fanView .btn,
@@ -709,3 +680,19 @@ html.studio .chrome .seg button::after {
   100% { background-position: 0 0, 250% 0; }
 }
 html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
+
+/* welcome: the original logo. subcurrent-logo.png is the supplied artwork with its black
+   ground made transparent; it tilts in 3D with the pointer or the phone. */
+html.studio .sc-logo {
+  margin: 8px -6px 10px;
+  perspective: 700px;
+}
+html.studio .sc-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotateX(var(--lx, 0deg)) rotateY(var(--ly, 0deg));
+  transition: transform .25s ease-out;
+  will-change: transform;
+}
+html.studio #fanView .sheet:has(.ob) { padding-top: 24px; }
