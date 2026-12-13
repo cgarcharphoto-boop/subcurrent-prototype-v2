@@ -81,25 +81,29 @@ html.studio #sc-panel {
 }
 
 /* ---- The lit room -------------------------------------------------------------- */
-html.studio body:has(#fanView.on),
-html.studio body:has(#fanView.on) .stage { background: #03030A !important; }
-html.studio #flow3d { display: none !important; }
+
 html.studio #fanView .phone {
-  background: var(--n-night);
+  background: transparent;
   border-color: #0A0914;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 60px 120px -30px rgba(0,0,0,.9) !important;
 }
-html.studio #fanView .app {
+/* the room is painted on the page, behind the particle field (#flow3d), and scrolls slower than the glass */
+html.studio body:has(#fanView.on) {
   background:
-    radial-gradient(60% 34% at 8% 14%, rgba(30, 140, 255, .55), transparent 70%),
-    radial-gradient(44% 26% at 62% 22%, rgba(255, 122, 46, .26), transparent 70%),
-    radial-gradient(70% 38% at 100% 52%, rgba(58, 20, 148, .8), transparent 72%),
-    radial-gradient(60% 30% at 6% 100%, rgba(94, 22, 128, .7), transparent 70%),
+    radial-gradient(50vmax 30vmax at 8% 14%, rgba(30, 140, 255, .5), transparent 70%),
+    radial-gradient(36vmax 22vmax at 60% 24%, rgba(255, 122, 46, .22), transparent 70%),
+    radial-gradient(60vmax 34vmax at 100% 52%, rgba(58, 20, 148, .8), transparent 72%),
+    radial-gradient(50vmax 28vmax at 6% 100%, rgba(94, 22, 128, .65), transparent 70%),
     var(--n-night) !important;
+  background-position: 0 calc(var(--room-y, 0) * 1px) !important;
+  background-repeat: no-repeat !important;
+  background-color: var(--n-night) !important;
 }
+html.studio body:has(#fanView.on) .stage { background: transparent !important; }
+html.studio body:has(#fanView.on) #flow3d { opacity: .5; }
+html.studio #fanView .app { background: transparent !important; }
 html.studio #fanView .app-body { background: transparent !important; }
 html.studio #fanView :is(h1, h2, h3, h4, .np-title, .h1, .countdown, .kicker, .section-h h2) { text-shadow: none !important; }
-html.studio #fanView [data-tilt] { transform: none !important; }
 html.studio #fanView [data-tilt]::after { display: none !important; }
 html.studio #fanView :focus-visible { outline: 2px solid var(--n-cyan); outline-offset: 2px; }
 
@@ -348,7 +352,6 @@ html.studio #fanView .a2hs { margin: 12px 16px 0; padding: 14px 10px 14px 14px; 
 html.studio #fanView .a2hs .mark { border-radius: 12px; box-shadow: 0 0 0 1px rgba(91,225,255,.4), 0 0 14px rgba(91,225,255,.3) !important; }
 
 html.studio #fanView .np { margin: 12px 16px 0; overflow: hidden; }
-html.studio #fanView .np #terrain { display: none; }
 html.studio #fanView .np-title {
   font-stretch: 70%;
   font-weight: 750;
@@ -371,11 +374,8 @@ html.studio #fanView .sc-play {
 html.studio #fanView .np-note { color: var(--n-ink-3); }
 
 /* nights rail */
-html.studio #fanView .cf { gap: 12px; padding: 6px 20px 10px; perspective: none; scroll-padding: 0 20px; }
-html.studio #fanView .cf-card { width: 150px; margin: 0; transform: none !important; opacity: 1 !important; scroll-snap-align: start; }
 html.studio #fanView .cf-img {
   border-radius: 20px !important;
-  -webkit-box-reflect: unset !important;
   box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 16px 30px -12px rgba(0,0,0,.8) !important;
 }
 html.studio #fanView .cf-gen { background: linear-gradient(160deg, #2A1A7A, #0C0A24) !important; }
@@ -649,3 +649,63 @@ html.studio #fanView .cf-img { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0
 html.studio #fanView .poster-fringe,
 html.studio #fanView .next-card::before { box-shadow: 1px 0 0 rgba(91,225,255,.5), -1px 0 0 rgba(255,80,200,.45), 0 0 0 1px rgba(255,255,255,.14), 0 18px 30px -10px rgba(0,0,0,.8), 0 10px 30px -12px rgba(255,140,60,.4); }
 html.studio #fanView canvas.qr { box-shadow: 0 0 0 10px #fff, 1px 0 0 11px rgba(91,225,255,.6), -1px 0 0 11px rgba(255,80,200,.5), 0 24px 50px -10px rgba(0,0,0,.8), 0 0 46px 2px rgba(91,225,255,.45); }
+
+
+/* ============================================================================
+   v4: detached floating glass, the 3D artifacts back, parallax and glare
+   ========================================================================== */
+
+/* every glass piece stands alone: more air, its own deep shadow, and it drifts with scroll */
+html.studio #fanView .next-card { margin: 22px 18px 0 !important; }
+html.studio #fanView :is(.a2hs, .np) { margin: 26px 18px 0 !important; }
+html.studio #fanView .post { margin: 22px 18px 0; }
+html.studio #fanView .ev-list { gap: 14px; }
+html.studio #fanView :is(.next-card, .a2hs, .np, .cf, .ev, .post, .ticket, .drop, .section-h, .stories, .composer) {
+  translate: 0 calc(var(--py, 0) * 1px);
+}
+/* inner pieces float above their panel */
+html.studio #fanView :is(.ticket-meta, .sc-load, .next-row .btn) {
+  box-shadow: var(--n-row-edge), 0 18px 28px -14px rgba(0,0,0,.9) !important;
+}
+html.studio #fanView .next-row { border-top: 0; }
+
+/* the old 3D pieces, restyled: tilt, Front Range terrain, coverflow */
+html.studio #fanView .t3:hover { box-shadow: var(--n-edge) !important; }
+html.studio #fanView .np #terrain { margin: 8px 0 0; }
+html.studio #fanView .cf-img { -webkit-box-reflect: below 6px linear-gradient(transparent 70%, rgba(255,255,255,.16)); }
+
+/* welcome: the SC in dark crystal with a bright, fringed edge */
+html.studio .sc3d-glow { opacity: .4; filter: blur(16px); }
+html.studio .sc3d { cursor: grab; touch-action: pan-y; }
+html.studio .sc3d:active { cursor: grabbing; }
+html.studio .sc3d-mark {
+  color: transparent;
+  background: linear-gradient(168deg, #8F86E8 0%, #2A2170 30%, #0B0820 55%, #23185A 80%, #6C5BD6 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 1px rgba(236,232,255,.85);
+  text-shadow: none;
+  filter: drop-shadow(-1px 0 0 rgba(91,225,255,.8)) drop-shadow(1px 0 0 rgba(255,80,200,.75)) drop-shadow(0 6px 14px rgba(0,0,0,.9));
+}
+
+/* glare: a faint highlight that follows the pointer, and a slow sweep of light */
+html.studio #fanView .btn,
+html.studio .chrome .seg button { position: relative; overflow: hidden; isolation: isolate; }
+html.studio #fanView .btn::after,
+html.studio .chrome .seg button::after {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background:
+    radial-gradient(60px 40px at var(--gx, 28%) var(--gy, 0%), rgba(255,255,255,.16), transparent 70%),
+    linear-gradient(105deg, transparent 40%, rgba(255,255,255,.12) 50%, transparent 60%) -150% 0 / 250% 100% no-repeat;
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.studio #fanView .btn::after,
+  html.studio .chrome .seg button::after { animation: n-glare 9s ease-in-out infinite; }
+  html.studio #fanView .btn:nth-of-type(2n)::after { animation-delay: 3.4s; }
+}
+@keyframes n-glare {
+  0%, 78% { background-position: 0 0, -150% 0; }
+  100% { background-position: 0 0, 250% 0; }
+}
+html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }

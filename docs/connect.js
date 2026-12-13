@@ -23,12 +23,12 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=2';
+    studioLink.href = 'studio.css?v=3';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     // The 3D Subcurrent waveform (sc3d.js) sits at the top of the welcome / sign-in sheet.
     var sc3dScript = document.createElement('script');
-    sc3dScript.src = 'sc3d.js?v=1';
+    sc3dScript.src = 'sc3d.js?v=2';
     (document.head || document.documentElement).appendChild(sc3dScript);
     var mountWelcome = function () {
       var ob = document.querySelector('#sheet .ob');
@@ -45,6 +45,54 @@
       mountWelcome();
     };
     watchSheet();
+
+    // Afters: the Now playing SoundCloud player loads on its own. Browsers keep it silent
+    // until the visitor taps once, so it arrives ready to play.
+    // Parallax: as the fan app scrolls, each glass piece drifts by its distance from the
+    // middle of the screen, and the lit room behind moves slower still.
+    var parallaxSel = '.next-card, .a2hs, .np, .cf, .ev, .post, .ticket, .drop, .section-h, .stories, .composer';
+    var pxQueued = false;
+    var parallax = function () {
+      pxQueued = false;
+      var body = document.getElementById('appBody');
+      if (!body) return;
+      var mid = window.innerHeight / 2;
+      document.documentElement.style.setProperty('--room-y', (-body.scrollTop * 0.12).toFixed(1));
+      if (motionOK()) {
+        var els = body.querySelectorAll(parallaxSel);
+        for (var i = 0; i < els.length; i++) {
+          var r = els[i].getBoundingClientRect();
+          if (r.bottom < -80 || r.top > window.innerHeight + 80) continue;
+          var off = (r.top + r.height / 2 - mid) * -0.045;
+          els[i].style.setProperty('--py', off.toFixed(1));
+        }
+      }
+    };
+    var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+    document.addEventListener('scroll', function (e) {
+      if (e.target && e.target.id === 'appBody' && !pxQueued) { pxQueued = true; requestAnimationFrame(parallax); }
+    }, { capture: true, passive: true });
+    var autoLoaded = new WeakSet();
+    var watchBody = function () {
+      var body = document.getElementById('appBody');
+      if (!body) return setTimeout(watchBody, 200);
+      var onRender = function () {
+        var btn = body.querySelector('.np .sc-load[data-act="scload"]');
+        if (btn && !autoLoaded.has(btn)) { autoLoaded.add(btn); btn.click(); }
+        if (!pxQueued) { pxQueued = true; requestAnimationFrame(parallax); }
+      };
+      new MutationObserver(onRender).observe(body, { childList: true });
+      onRender();
+    };
+    watchBody();
+    // Glare: a faint highlight follows the pointer across a button's glass.
+    document.addEventListener('pointermove', function (e) {
+      var b = e.target.closest && e.target.closest('#fanView .btn, .chrome .seg button');
+      if (!b) return;
+      var r = b.getBoundingClientRect();
+      b.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(0) + '%');
+      b.style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100).toFixed(0) + '%');
+    }, { passive: true });
     // iPadOS-style adaptive pointer (mouse/trackpad only; see cursor.js).
     var cursorScript = document.createElement('script');
     cursorScript.src = 'cursor.js?v=1';

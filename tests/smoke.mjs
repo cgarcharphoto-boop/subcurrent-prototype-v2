@@ -89,10 +89,16 @@ async function run(browser, name, url, { deep }) {
     return;
   }
 
-  // tap Play on a headliner — confirm SoundCloud actually loads
+  // The Afters player loads by itself (connect.js); otherwise tap Play on a headliner.
+  // Either way, confirm SoundCloud actually loads.
+  const autoFrame = page.locator('iframe[src*="soundcloud.com"]').first();
+  await autoFrame.waitFor({ state: 'attached', timeout: 6000 }).catch(() => {});
   const playBtn = page.locator('.sc-load').first();
-  await playBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
-  if (await playBtn.count()) {
+  if (await autoFrame.count()) {
+    const src = await autoFrame.getAttribute('src');
+    log(!!src && src.includes('soundcloud.com'), `[${name}] SoundCloud player loads automatically`, src);
+    await page.waitForTimeout(1500);
+  } else if (await playBtn.count()) {
     await playBtn.click();
     try {
       const frame = page.locator('iframe[src*="soundcloud.com"]').first();
