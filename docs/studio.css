@@ -1,0 +1,569 @@
+/* ============================================================================
+   Subcurrent studio system: fan app + shared header
+   Loaded by connect.js after theme.css. Everything is scoped under html.studio
+   (set by connect.js) so it outranks the generated styles without touching the
+   generated DOM. Teams and the owner portal keep theme.css for now.
+
+   The concept is "the venue door". The interface is calm and exact, like a good
+   enterprise tool: slate, bone, hairlines, one typeface. Colour appears only
+   where something waits behind a door: the next show, unseen stories, the
+   ticket and the location drop. That colour is the portal spectrum.
+   ========================================================================== */
+
+html.studio {
+  --st-bg: #20262E;        /* night slate */
+  --st-surface: #282F38;   /* slate */
+  --st-raised: #333B46;    /* raised slate: pressed, selected */
+  --st-ink: #ECE8DF;       /* bone */
+  --st-ink-2: #AEB4BC;     /* stone */
+  --st-ink-3: #8A929D;     /* fine print, 4.6:1 on the base */
+  --st-line: rgba(236, 232, 223, .09);
+  --st-line-2: rgba(236, 232, 223, .17);
+  --st-good: #74CFA0;
+  --st-bad: #F08A84;
+  --st-warn: #E6C564;
+  --st-spectrum: linear-gradient(115deg, #FF4FA3 0%, #8A6BFF 34%, #33D6C6 68%, #F2E35B 100%);
+  --st-spectrum-ring: conic-gradient(from 200deg, #FF4FA3, #8A6BFF, #33D6C6, #F2E35B, #FF4FA3);
+  --st-float: 0 1px 0 rgba(255,255,255,.04) inset, 0 16px 40px -12px rgba(8, 10, 14, .7);
+}
+
+/* The fan app and header pick up the studio tokens; the generated components
+   read these variables, so most of the app follows from this block. */
+html.studio .chrome,
+html.studio #fanView,
+html.studio #sc-panel {
+  --bg: var(--st-bg);
+  --bg-2: var(--st-bg);
+  --surface: var(--st-surface);
+  --surface-2: var(--st-raised);
+  --ink: var(--st-ink);
+  --ink-2: var(--st-ink-2);
+  --ink-3: var(--st-ink-3);
+  --line: var(--st-line);
+  --line-strong: var(--st-line-2);
+  --uv: var(--st-ink);
+  --uv-ink: var(--st-ink);
+  --alpen: var(--st-ink);
+  --alpen-ink: var(--st-ink-2);
+  --lilac: var(--st-ink-2);
+  --snow: var(--st-ink);
+  --night: var(--st-surface);
+  --good: var(--st-good);
+  --bad: var(--st-bad);
+  --warn: var(--st-warn);
+  --tk: transparent;
+  --shadow: none;
+  --glow: none;
+  --cut: none;
+  --mono: var(--font);
+  --wave: none;
+}
+
+/* ---- Canvas ---------------------------------------------------------------- */
+html.studio body:has(#fanView.on) { background: var(--st-bg) !important; }
+html.studio body:has(#fanView.on) .stage { background: var(--st-bg) !important; }
+html.studio #flow3d { display: none !important; }
+html.studio #fanView .phone {
+  background: var(--st-bg);
+  border-color: #0E1116;
+  box-shadow: 0 30px 80px -30px rgba(8, 10, 14, .8);
+}
+html.studio #fanView .app,
+html.studio #fanView .app-body { background: var(--st-bg); }
+html.studio #fanView :is(h1, h2, h3, h4, .display, .np-title, .h1, .page-h h1, .countdown, .kicker, .section-h h2) {
+  text-shadow: none !important;
+}
+html.studio #fanView .t3,
+html.studio #fanView [data-tilt] { transform: none !important; }
+html.studio #fanView [data-tilt]::after { display: none !important; }
+html.studio #fanView :focus-visible { outline: 2px solid var(--st-ink); outline-offset: 2px; }
+
+/* ---- Type ------------------------------------------------------------------- */
+/* One family. Width is the expressive axis: show names use Archivo at its
+   narrowest, like the flyer; everything else is normal width. */
+html.studio #fanView { font-family: var(--font); }
+html.studio #fanView body,
+html.studio #fanView .app { font-size: 15px; line-height: 1.47; font-weight: 400; }
+html.studio #fanView .display,
+html.studio #fanView .page-h h1 {
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 46px;
+  line-height: .9;
+  letter-spacing: -.005em;
+  text-transform: uppercase;
+}
+html.studio #fanView .display.sm { font-size: 34px; }
+html.studio #fanView .h1,
+html.studio #fanView .topbar.plain .h1 {
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+html.studio #fanView .kicker {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--st-ink-2);
+}
+html.studio #fanView .small { font-size: 13px; }
+html.studio #fanView .fine { font-size: 12px; color: var(--st-ink-3); }
+html.studio #fanView .lilac { color: var(--st-ink-2); }
+html.studio #fanView .section-h { padding: 32px 20px 10px; align-items: baseline; }
+html.studio #fanView .section-h::after { display: none; }
+html.studio #fanView .section-h h2 {
+  font-family: var(--font);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-transform: none;
+  color: var(--st-ink);
+}
+html.studio #fanView .link { color: var(--st-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--st-line-2); }
+
+/* ---- Controls --------------------------------------------------------------- */
+html.studio #fanView .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  clip-path: none;
+  box-shadow: none;
+  transition: background-color .15s, transform .1s;
+}
+html.studio #fanView .btn.sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
+html.studio #fanView .btn.primary {
+  background: var(--st-ink);
+  color: var(--st-bg);
+  box-shadow: none;
+}
+html.studio #fanView .btn.primary:hover { background: #FFFFFF; }
+html.studio #fanView .btn:active { transform: scale(.98); }
+html.studio #fanView .btn.ghost { background: transparent; border: 1px solid var(--st-line-2); color: var(--st-ink); }
+html.studio #fanView .icon-btn { border-radius: 10px; color: var(--st-ink); }
+html.studio #fanView .icon-btn.snowb { background: var(--st-raised); color: var(--st-ink); }
+html.studio #fanView .icon-btn:hover { background: var(--st-raised); }
+
+html.studio #fanView :is(.chips-row, .chips-pick, .segs) button,
+html.studio #fanView .chip-btn {
+  border-radius: 8px;
+  border: 1px solid var(--st-line-2);
+  background: transparent;
+  color: var(--st-ink-2);
+  font-weight: 550;
+  clip-path: none;
+}
+html.studio #fanView :is(.chips-row, .chips-pick, .segs) button[aria-pressed=true],
+html.studio #fanView .chip-btn[aria-pressed=true] {
+  background: var(--st-ink);
+  color: var(--st-bg);
+  border-color: var(--st-ink);
+}
+html.studio #fanView .chip,
+html.studio #fanView .badge {
+  font-family: var(--font);
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid var(--st-line-2);
+  color: var(--st-ink-2);
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Shared header --------------------------------------------------------- */
+html.studio .chrome {
+  background: var(--st-bg) !important;
+  border-bottom: 1px solid var(--st-line);
+}
+html.studio .chrome .mark,
+html.studio .a2hs .mark {
+  animation: none !important;
+  box-shadow: 0 0 0 1px var(--st-line-2) !important;
+}
+html.studio .chrome .seg {
+  background: var(--st-surface);
+  border: 1px solid var(--st-line);
+  border-radius: 10px;
+  padding: 3px;
+}
+html.studio .chrome .seg button {
+  border-radius: 7px;
+  color: var(--st-ink-2);
+  font-weight: 550;
+  clip-path: none;
+}
+html.studio .chrome .seg button[aria-pressed=true] {
+  background: var(--st-raised);
+  color: var(--st-ink);
+  box-shadow: 0 1px 2px rgba(8, 10, 14, .45);
+}
+html.studio .chrome .demo-btn {
+  border-radius: 10px;
+  border: 1px solid var(--st-line-2);
+  color: var(--st-ink);
+  font-weight: 550;
+}
+html.studio .chrome .demo-btn[aria-expanded=true] { background: var(--st-ink); color: var(--st-bg); }
+
+/* ---- The door: home hero ---------------------------------------------------- */
+/* The generated hero is a 3D waveform. Its canvas and readouts are hidden and
+   the hero becomes a plain wall with one arched doorway onto the next show. */
+html.studio #fanView .hero.sc-hero {
+  height: 360px;
+  background: var(--st-bg) !important;
+  overflow: hidden;
+  perspective: none;
+  cursor: pointer;
+  isolation: isolate;
+}
+html.studio #fanView .sc-hero > * { display: none !important; }
+html.studio #fanView .sc-hero::before,
+html.studio #fanView .sc-hero::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 196px;
+  margin-left: -98px;
+}
+/* the doorway: flyer art inside an arch, ringed by the spectrum */
+html.studio #fanView .sc-hero::before {
+  top: 34px;
+  height: 288px;
+  border-radius: 98px 98px 4px 4px;
+  background:
+    url("returnal-flyer.webp") 50% 18% / cover no-repeat padding-box,
+    var(--st-spectrum-ring) border-box;
+  border: 3px solid transparent;
+  z-index: 1;
+}
+/* light spilling out across the floor */
+html.studio #fanView .sc-hero::after {
+  top: 310px;
+  height: 46px;
+  width: 300px;
+  margin-left: -150px;
+  background: var(--st-spectrum);
+  border-radius: 50%;
+  filter: blur(22px);
+  opacity: .32;
+  z-index: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.studio #fanView .sc-hero::before { animation: st-door-open 1.1s cubic-bezier(.2, .7, .1, 1) .15s both; }
+  html.studio #fanView .sc-hero::after { animation: st-spill 1.4s ease-out .4s both; }
+}
+@keyframes st-door-open {
+  from { clip-path: inset(0 49% 0 49% round 98px 98px 4px 4px); }
+  to   { clip-path: inset(0 0 0 0 round 98px 98px 4px 4px); }
+}
+@keyframes st-spill {
+  from { opacity: 0; transform: scaleX(.2); }
+  to   { opacity: .45; transform: none; }
+}
+
+/* the show's title block sits on the wall under the door, not in a card */
+html.studio #fanView .next-card {
+  margin: 0;
+  padding: 4px 20px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+}
+html.studio #fanView .next-card .display { margin: 6px 0 8px; }
+html.studio #fanView .next-row {
+  margin-top: 18px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--st-line);
+  align-items: center;
+}
+html.studio #fanView .countdown {
+  font-family: var(--font);
+  font-stretch: 100%;
+  font-weight: 650;
+  font-size: 22px;
+  letter-spacing: -.01em;
+  color: var(--st-ink);
+}
+html.studio #fanView .countdown::before { content: none; }
+
+/* ---- Grouped rows replace the card stack ----------------------------------- */
+html.studio #fanView :is(.a2hs, .np, .composer, .ev-cta, .bub-card) {
+  border-radius: 12px;
+  border: 1px solid var(--st-line);
+  background: var(--st-surface) !important;
+  box-shadow: none;
+}
+html.studio #fanView .a2hs { margin: 20px 16px 0; }
+html.studio #fanView .a2hs .mark { border-radius: 9px; }
+html.studio #fanView .np { margin: 16px 16px 0; color: var(--st-ink); }
+html.studio #fanView .np-title {
+  font-stretch: 100%;
+  font-weight: 650;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+html.studio #fanView .np-note { color: var(--st-ink-2); }
+
+/* the nights rail: plain posters, no reflection or overlap */
+html.studio #fanView .cf {
+  gap: 12px;
+  padding: 6px 20px 8px;
+  perspective: none;
+  scroll-padding: 0 20px;
+}
+html.studio #fanView .cf-card {
+  width: 148px;
+  margin: 0;
+  transform: none !important;
+  opacity: 1 !important;
+  scroll-snap-align: start;
+}
+html.studio #fanView .cf-img {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--st-line) !important;
+  -webkit-box-reflect: unset !important;
+}
+html.studio #fanView .cf-gen { background: var(--st-surface); }
+html.studio #fanView .cf-gen svg { stroke: var(--st-line-2); }
+html.studio #fanView .cf-gen b { font-stretch: 62%; font-weight: 800; text-shadow: none; color: var(--st-ink); }
+html.studio #fanView .cf-cap b { font-size: 14px; font-weight: 600; }
+
+/* upcoming nights: a calendar column, not a boxed date tile */
+html.studio #fanView .ev { padding: 14px 20px; border-bottom: 0; grid-template-columns: 44px 1fr auto; }
+html.studio #fanView .ev-list li + li .ev { border-top: 1px solid var(--st-line); }
+html.studio #fanView .ev-date {
+  width: 44px;
+  height: auto;
+  align-items: flex-start;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html.studio #fanView .ev-date b { font-stretch: 62%; font-weight: 800; font-size: 32px; line-height: .9; }
+html.studio #fanView .ev-date span { font-size: 12px; font-weight: 550; color: var(--st-ink-2); text-transform: none; }
+html.studio #fanView .ev-title {
+  font-stretch: 100%;
+  font-weight: 620;
+  font-size: 16px;
+  letter-spacing: -.005em;
+  text-transform: none;
+}
+html.studio #fanView .ev-price b { font-weight: 600; }
+
+/* ---- Tab bar ---------------------------------------------------------------- */
+html.studio #fanView .tabbar {
+  background: var(--st-bg) !important;
+  border-top: 1px solid var(--st-line) !important;
+  perspective: none;
+  padding: 6px 4px 10px;
+}
+html.studio #fanView .tb-puck,
+html.studio #fanView .tabbar button::after { display: none !important; }
+html.studio #fanView .tabbar button {
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--st-ink-3);
+  background: none !important;
+  border: 0 !important;
+}
+html.studio #fanView .tabbar button svg,
+html.studio #fanView .tabbar button[aria-current=page] svg {
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+  transition: none;
+}
+html.studio #fanView .tabbar button[aria-current=page] { color: var(--st-ink); }
+
+/* ---- Feed ------------------------------------------------------------------- */
+/* avatars are quiet; the spectrum ring marks a story you haven't opened */
+html.studio #fanView .av { font-weight: 600; }
+html.studio #fanView .av-ring { background: var(--st-spectrum-ring) !important; }
+html.studio #fanView .story-b.seen .av-ring { background: var(--st-line-2) !important; }
+html.studio #fanView .story-plus { background: var(--st-ink); color: var(--st-bg); }
+html.studio #fanView .composer { margin: 0 16px; }
+html.studio #fanView .post { background: var(--st-bg); border-color: var(--st-line); }
+html.studio #fanView .post-m .flyer,
+html.studio #fanView .flyer { border-radius: 0; box-shadow: none; }
+
+/* ---- Tickets ---------------------------------------------------------------- */
+html.studio #fanView .ticket {
+  border-radius: 20px;
+  border: 1px solid var(--st-line-2);
+  background: var(--st-surface) !important;
+  box-shadow: var(--st-float);
+}
+html.studio #fanView .qr-ring .prog { stroke: var(--st-ink); }
+/* the location drop is the second door: dark, with the spectrum behind it */
+html.studio #fanView .drop {
+  border-radius: 20px;
+  border: 1px solid var(--st-line-2);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(138, 107, 255, .22), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgba(51, 214, 198, .14), transparent 60%),
+    #1A1F26 !important;
+  color: var(--st-ink);
+}
+html.studio #fanView .drop-rings { stroke: rgba(236, 232, 223, .12); }
+html.studio #fanView .drop .btn.primary,
+html.studio #fanView .drop .btn { background: var(--st-ink) !important; color: var(--st-bg) !important; }
+
+/* ---- Messages --------------------------------------------------------------- */
+html.studio #fanView .bub-t { border-radius: 16px; background: var(--st-raised); }
+html.studio #fanView .bub-row.out .bub-t { background: var(--st-ink); color: var(--st-bg); }
+html.studio #fanView .bub-row.out .bub-t .tag { color: var(--st-bg); }
+
+/* ---- Sheets, toasts, banners ----------------------------------------------- */
+html.studio #fanView .sheet {
+  background: var(--st-surface);
+  border-top: 1px solid var(--st-line-2);
+  border-radius: 20px 20px 0 0;
+}
+html.studio #fanView .toast {
+  background: var(--st-ink);
+  color: var(--st-bg);
+  border-radius: 10px;
+  font-weight: 550;
+  box-shadow: var(--st-float);
+}
+html.studio #fanView .banner {
+  border-radius: 12px;
+  background: var(--st-raised) !important;
+  border: 1px solid var(--st-line-2);
+  box-shadow: var(--st-float);
+}
+
+/* ---- The Live pill and panel from connect.js -------------------------------- */
+html.studio #sc-pill {
+  font-family: var(--font, system-ui);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  border: 1px solid var(--st-line-2);
+  border-radius: 10px;
+  box-shadow: var(--st-float);
+}
+html.studio #sc-pill .dot { background: var(--st-good); box-shadow: none; }
+html.studio #sc-panel {
+  font-family: var(--font, system-ui);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  border-color: var(--st-line-2);
+  border-radius: 14px;
+  box-shadow: var(--st-float);
+}
+
+/* ---- Fixes for theme.css !important rules ----------------------------------- */
+html.studio #fanView .btn.primary {
+  background: var(--st-ink) !important;
+  color: var(--st-bg) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html.studio #fanView .btn.primary:hover { background: #FFFFFF !important; }
+html.studio #fanView .next-card {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.studio #fanView .np {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html.studio #fanView .ticket {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-line-2) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--st-float) !important;
+}
+/* generated avatars without a photo get one quiet tone instead of hue gradients */
+html.studio #fanView .av:not(.logo):not([style*="url("]) {
+  background: var(--st-raised) !important;
+  color: var(--st-ink) !important;
+}
+html.studio #fanView .role {
+  background: transparent !important;
+  border: 1px solid var(--st-line-2);
+  color: var(--st-ink-2) !important;
+  border-radius: 6px;
+  font-weight: 550;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* the QR is drawn with purple finder squares; render it pure black on white */
+html.studio #fanView canvas.qr,
+html.studio #sc-panel canvas { filter: grayscale(1) contrast(3); }
+html.studio #fanView .sc-hero::after { opacity: .45; }
+html.studio #sc-toast {
+  font-family: var(--font, system-ui);
+  background: var(--st-raised);
+  color: var(--st-ink);
+  border: 1px solid var(--st-line-2);
+  border-radius: 10px;
+  box-shadow: var(--st-float);
+}
+
+/* one width everywhere except where the studio sets the condensed display face */
+html.studio #fanView * { font-stretch: 100%; }
+html.studio #fanView .av.logo { background-color: #0E1116 !important; }
+/* unread counts: bone dot, slate figure */
+html.studio #fanView .th-meta .dot { background: var(--st-ink) !important; color: var(--st-bg) !important; font-weight: 650; }
+html.studio #sc-pill .dot { width: 8px !important; height: 8px !important; border-radius: 50% !important; }
+
+/* ---- Desktop: the phone and its notes ---------------------------------------- */
+html.studio #fanView .phone {
+  border: 8px solid #12161B;
+  box-shadow: 0 0 0 1px var(--st-line-2), 0 40px 90px -40px rgba(8, 10, 14, .9) !important;
+}
+html.studio #fanView .side-notes h2 {
+  font-stretch: 100%;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+html.studio #fanView .side-notes ol { font-size: 14px; color: var(--st-ink-2); }
+html.studio #fanView .dp-h,
+html.studio .demo-panel .dp-h {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--st-ink);
+}
+html.studio #fanView .seg { background: var(--st-surface); border: 1px solid var(--st-line); border-radius: 10px; }
+html.studio #fanView .seg button { border-radius: 7px !important; color: var(--st-ink-2); font-weight: 550; }
+html.studio #fanView .seg button[aria-pressed=true] {
+  background: var(--st-raised) !important;
+  color: var(--st-ink) !important;
+  box-shadow: 0 1px 2px rgba(8, 10, 14, .45);
+}
+html.studio .chrome .proto {
+  font-family: var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+  border-radius: 6px;
+  color: var(--st-ink-2);
+}
+
+html.studio .chrome .brand-name { font-stretch: 100%; font-weight: 700; letter-spacing: -.01em; }

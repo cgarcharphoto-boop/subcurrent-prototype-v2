@@ -20,6 +20,19 @@
     themeLink.rel = 'stylesheet';
     themeLink.href = 'theme.css?v=3';
     (document.head || document.documentElement).appendChild(themeLink);
+    // Studio system (fan app + header), layered on top of theme.css.
+    var studioLink = document.createElement('link');
+    studioLink.rel = 'stylesheet';
+    studioLink.href = 'studio.css?v=1';
+    (document.head || document.documentElement).appendChild(studioLink);
+    document.documentElement.classList.add('studio');
+    // The home doorway (studio.css) opens the ticket.
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('#fanView .sc-hero')) return;
+      var t = document.querySelector('#tabbar button[data-v="tickets"]') ||
+        Array.prototype.find.call(document.querySelectorAll('#tabbar button'), function (b) { return /ticket/i.test(b.textContent); });
+      if (t) t.click();
+    });
     // iPadOS-style adaptive pointer (mouse/trackpad only; see cursor.js).
     var cursorScript = document.createElement('script');
     cursorScript.src = 'cursor.js?v=1';
