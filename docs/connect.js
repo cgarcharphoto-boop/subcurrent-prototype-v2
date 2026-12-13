@@ -23,26 +23,27 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=16';
+    studioLink.href = 'studio.css?v=18';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
     // The welcome stage, at the top of the welcome / sign-in sheet. Back to front:
     //   - sc-stage.js: a wireframe spectrogram waving like a ribbon
     //   - the shadows the logo casts onto that plane, well below it
-    //   - the Subcurrent logo as drawn (emblem-mark.png, word-text.png: masks of the supplied
-    //     artwork), each part extruded about 15px and floating.
+    //   - the Subcurrent logo as drawn (sc-emblem.svg, sc-wordmark.svg: vector tracings of the
+    //     supplied artwork), each part extruded about 15px and floating.
     // It all tilts with the pointer, a finger or the phone's motion.
     var stageScript = document.createElement('script');
     stageScript.src = 'sc-stage.js?v=3';
     stageScript.defer = true;
     (document.head || document.documentElement).appendChild(stageScript);
-    // A solid piece: 15 one-pixel layers behind the face, lit violet near it, near black at the back.
-    var solid = function (kind, mask) {
+    // A solid piece: depth in px (15 unless told), built from half-pixel layers behind the face, lit violet near it, near black at the back.
+    var solid = function (kind, mask, depth) {
+      depth = depth || 15;
       var out = '<div class="xp xp-' + kind + '" style="--m:url(' + mask + ')">';
-      for (var k = 15; k >= 1; k--) {
-        var f = (k - 1) / 14, mix = function (a, b) { return Math.round(a + (b - a) * f); };
-        out += '<i class="xl xl-depth" style="--k:' + k + ';background:rgb(' + mix(142, 17) + ',' + mix(128, 10) + ',' + mix(240, 51) + ')"></i>';
+      for (var k = depth * 2; k >= 1; k--) { // half-pixel steps, so the side reads as one smooth solid
+        var f = (k - 1) / Math.max(1, depth * 2 - 1), mix = function (a, b) { return Math.round(a + (b - a) * f); };
+        out += '<i class="xl xl-depth" style="--k:' + (k / 2) + ';background:rgb(' + mix(142, 17) + ',' + mix(128, 10) + ',' + mix(240, 51) + ')"></i>';
       }
       return out + '<i class="xl xl-face"></i><i class="xl xl-lit"></i><i class="xl xl-shade"></i></div>';
     };
@@ -56,7 +57,7 @@
       host.innerHTML = '<canvas class="sc-bg" aria-hidden="true"></canvas>' +
         '<div class="sc-cast" aria-hidden="true"><i class="cast cast-em"></i><i class="cast cast-word"></i></div>' +
         '<div class="sc-float"><div class="sc-tilt">' +
-        solid('em', 'emblem-mark.png') + solid('word', 'word-text.png') +
+        solid('em', 'sc-emblem.svg') + solid('word', 'sc-wordmark.svg') +
         '</div></div>';
       ob.insertBefore(host, ob.firstChild);
       var go = function () { window.SCStage ? SCStage.mount(host.querySelector('.sc-bg'), host) : setTimeout(go, 60); };
@@ -118,6 +119,16 @@
       var onRender = function () {
         var btn = body.querySelector('.np .sc-load[data-act="scload"]');
         if (btn && !autoLoaded.has(btn)) { autoLoaded.add(btn); btn.click(); }
+        // Afters: the SUBCURRENT lettering heads the page, extruded like on the welcome screen.
+        var hero = body.querySelector('.hero.sc-hero');
+        if (hero && !body.querySelector('.sc-head')) {
+          var head = document.createElement('div');
+          head.className = 'sc-head';
+          head.setAttribute('role', 'img');
+          head.setAttribute('aria-label', 'Subcurrent');
+          head.innerHTML = solid('word', 'sc-wordmark.svg', 9);
+          hero.insertAdjacentElement('afterend', head);
+        }
         if (!pxQueued) { pxQueued = true; requestAnimationFrame(parallax); }
       };
       new MutationObserver(onRender).observe(body, { childList: true });

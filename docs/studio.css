@@ -682,8 +682,8 @@ html.studio .chrome .seg button::after {
 html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
 
 /* welcome stage: see connect.js (mountWelcome) for the layers.
-   The logo is the supplied artwork as masks (emblem-mark.png, word-text.png), unaltered.
-   Each part (.xp) is solid: 15 copies 1px apart behind the face give the extrusion, and a
+   The logo is the supplied artwork traced to vectors (sc-emblem.svg, sc-wordmark.svg).
+   Each part (.xp) is solid: copies half a pixel apart behind the face give the extrusion, and a
    stack of soft drop shadows sits under it. The cast shadows on the plane mirror the layout. */
 html.studio .sc-logo {
   position: relative;
@@ -704,7 +704,7 @@ html.studio .sc-tilt {
   transition: transform .3s ease-out;
 }
 html.studio .xp-em, html.studio .cast-em { aspect-ratio: 1280 / 888; width: 100%; }
-html.studio .xp-word, html.studio .cast-word { aspect-ratio: 1131 / 136; width: 84%; margin: 26px auto 22px; }
+html.studio .xp-word, html.studio .cast-word { aspect-ratio: 1848 / 223; width: 84%; margin: 26px auto 22px; }
 html.studio .xp {
   position: relative;
   filter: drop-shadow(0 3px 2px rgba(0,0,0,.7)) drop-shadow(0 14px 10px rgba(0,0,0,.8)) drop-shadow(0 28px 22px rgba(0,0,8,.7));
@@ -739,8 +739,8 @@ html.studio .cast::before {
   content: ""; position: absolute; inset: 0; background: #000;
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat;
 }
-html.studio .cast-em { --m: url("emblem-mark.png"); }
-html.studio .cast-word { --m: url("word-text.png"); filter: blur(6px); }
+html.studio .cast-em { --m: url("sc-emblem.svg"); }
+html.studio .cast-word { --m: url("sc-wordmark.svg"); filter: blur(6px); }
 @media (prefers-reduced-motion: no-preference) {
   html.studio .sc-float { animation: sc-bob 7s ease-in-out infinite; }
   html.studio .sc-cast .cast { animation: sc-cast 7s ease-in-out infinite; }
@@ -750,3 +750,9 @@ html.studio .cast-word { --m: url("word-text.png"); filter: blur(6px); }
 @keyframes sc-cast-word { 0%, 100% { opacity: .9; filter: blur(5px); } 50% { opacity: .6; filter: blur(8px); } }
 @keyframes sc-cast { 0%, 100% { opacity: 1; filter: blur(4px); } 50% { opacity: .7; filter: blur(7px); } }
 html.studio #fanView .sheet:has(.ob) { padding-top: 18px; }
+/* Afters: the SUBCURRENT lettering at the head of the page (connect.js, watchBody) */
+html.studio #fanView .sc-head { padding: 26px 28px 30px; }
+html.studio #fanView .sc-head .xp-word { width: 100%; max-width: 360px; margin: 0 auto; }
+@media (prefers-reduced-motion: no-preference) {
+  html.studio #fanView .sc-head .xp { animation: sc-bob 7s ease-in-out infinite; }
+}
