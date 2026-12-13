@@ -682,10 +682,9 @@ html.studio .chrome .seg button::after {
 html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
 
 /* welcome stage: see connect.js (mountWelcome) for the layers.
-   Glass plates: every layer is a mask from the supplied logo, sized 100% 100% on the same
-   canvas so they line up. Bevels and fringes are the plate mask minus itself shifted.
-   .gp-body carries the edge thickness and contact shadow as stacked drop-shadows; the glare
-   sits outside it so its animation never re-renders that filter. */
+   The logo is the supplied artwork as masks (emblem-mark.png, word-text.png), unaltered.
+   Each part (.xp) is solid: 15 copies 1px apart behind the face give the extrusion, and a
+   stack of soft drop shadows sits under it. The cast shadows on the plane mirror the layout. */
 html.studio .sc-logo {
   position: relative;
   margin: -4px -20px 4px;
@@ -699,96 +698,55 @@ html.studio .sc-bg {
   -webkit-mask: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
   mask: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
 }
-html.studio .sc-float { position: relative; z-index: 2; transform-style: preserve-3d; }
+html.studio .sc-float { position: relative; z-index: 2; }
 html.studio .sc-tilt {
   transform: rotateX(var(--lx, 0deg)) rotateY(var(--ly, 0deg));
   transition: transform .3s ease-out;
 }
-html.studio .gp { position: relative; }
-html.studio .gp-em { aspect-ratio: 1280 / 888; --plate: url("emblem-plate.png"); }
-html.studio .gp-body {
-  position: absolute; inset: 0;
-  filter:
-    drop-shadow(0 1.5px 0 #9C94FF) drop-shadow(0 1.5px 0 #7A6CF0) drop-shadow(0 1.5px 0 #5B4BD6)
-    drop-shadow(0 1.5px 0 #4031AC) drop-shadow(0 1.5px 0 #2A1E7E)
-    drop-shadow(0 6px 6px rgba(2,0,12,.55));
+html.studio .xp-em, html.studio .cast-em { aspect-ratio: 1280 / 888; width: 100%; }
+html.studio .xp-word, html.studio .cast-word { aspect-ratio: 1131 / 136; width: 84%; margin: 26px auto 22px; }
+html.studio .xp {
+  position: relative;
+  filter: drop-shadow(0 3px 2px rgba(0,0,0,.7)) drop-shadow(0 14px 10px rgba(0,0,0,.8)) drop-shadow(0 28px 22px rgba(0,0,8,.7));
 }
-html.studio .gl {
-  position: absolute; inset: 0;
-  -webkit-mask: var(--m, var(--plate)) 0 0 / 100% 100% no-repeat;
-  mask: var(--m, var(--plate)) 0 0 / 100% 100% no-repeat;
+html.studio .xl {
+  position: absolute; inset: 0; display: block;
+  -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat;
+  mask: var(--m) 0 0 / 100% 100% no-repeat;
 }
-/* edge bands: the mask minus itself shifted by --o */
-html.studio .gp .gl.gl-lit, html.studio .gp .gl.gl-shade, html.studio .gp .gl.gl-cyan, html.studio .gp .gl.gl-mag,
-html.studio .gp .gl.em-carve-shade, html.studio .gp .gl.em-carve-lit,
-html.studio .gp .gl.em-sc-lit, html.studio .gp .gl.em-sc-shade,
-html.studio .wd .gl.wd-lit, html.studio .wd .gl.wd-shade {
-  -webkit-mask: var(--m, var(--plate)) 0 0 / 100% 100% no-repeat, var(--m, var(--plate)) var(--o) var(--o) / 100% 100% no-repeat;
+html.studio .xl-depth { transform: translateY(calc(var(--k) * 1px)); }
+html.studio .xl-face { background: linear-gradient(170deg, #FFFFFF, #E6E4FF 50%, #C9C4FA); }
+/* 1.5px bevel on the face: the mask minus itself shifted */
+html.studio .xp .xl.xl-lit, html.studio .xp .xl.xl-shade {
+  -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat, var(--m) var(--o) var(--o) / 100% 100% no-repeat;
   -webkit-mask-composite: source-out;
-  mask: var(--m, var(--plate)) 0 0 / 100% 100% no-repeat, var(--m, var(--plate)) var(--o) var(--o) / 100% 100% no-repeat;
+  mask: var(--m) 0 0 / 100% 100% no-repeat, var(--m) var(--o) var(--o) / 100% 100% no-repeat;
   mask-composite: subtract;
 }
-/* the glass face: tinted, a little see-through, with a static specular bloom top-left */
-html.studio .gl-face {
-  background:
-    radial-gradient(70% 60% at 18% 8%, rgba(255,255,255,.26), rgba(255,255,255,0) 60%),
-    linear-gradient(125deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 38%, rgba(255,255,255,0) 60%, rgba(255,255,255,.06) 100%),
-    linear-gradient(180deg, rgba(70,60,170,.34), rgba(24,18,74,.5));
-}
-html.studio .gl-lit   { --o: 1.5px;  background: rgba(255,255,255,.85); }
-html.studio .gl-shade { --o: -1.5px; background: rgba(10,6,40,.7); }
-html.studio .gl-cyan  { --o: 3px;    background: rgba(91,225,255,.28); }
-html.studio .gl-mag   { --o: -3px;   background: rgba(255,80,200,.22); }
-/* the glare: a soft band of light that crosses the glass now and then */
-html.studio .gl-glare {
-  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.0) 42%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.07) 52%, transparent 58%) no-repeat;
-  background-size: 260% 100%;
-  background-position: 120% 0;
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-/* emblem: carved field, frosted waveform, embossed S C */
-html.studio .em-carve, html.studio .em-carve-shade, html.studio .em-carve-lit { --m: url("emblem-carve.png"); }
-html.studio .em-carve { background: linear-gradient(170deg, rgba(3,2,14,.74), rgba(16,10,46,.62)); }
-html.studio .em-carve-shade { --o: 2px; background: rgba(0,0,0,.9); }
-html.studio .em-carve-lit { --o: -1.5px; background: rgba(190,180,255,.45); }
-html.studio .em-wave {
-  --m: url("emblem-wave.png");
-  background: linear-gradient(165deg, rgba(255,255,255,.96), rgba(212,216,255,.8) 50%, rgba(238,234,255,.9));
-}
-html.studio .emboss { position: absolute; inset: 0; filter: drop-shadow(1.5px 2.5px 1.5px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(91,59,217,.5)); }
-html.studio .em-sc, html.studio .em-sc-lit, html.studio .em-sc-shade { --m: url("emblem-sc.png"); }
-html.studio .wd-text, html.studio .wd-lit, html.studio .wd-shade { --m: url("word-text.png"); }
-html.studio .em-sc, html.studio .wd-text { background: linear-gradient(170deg, #FFFFFF, #DCDDFF 45%, #A9A6F0); }
-html.studio .em-sc-lit, html.studio .wd-lit { --o: 1.5px; background: #FFFFFF; }
-html.studio .em-sc-shade, html.studio .wd-shade { --o: -1.5px; background: rgba(40,28,110,.85); }
-/* the shadows the glass casts on the wireframe plane, far below it */
+html.studio .xl-lit { --o: 1.5px; background: #FFFFFF; }
+html.studio .xl-shade { --o: -1.5px; background: rgba(60,44,150,.8); }
+/* the shadows the logo casts on the wireframe plane, far below it */
 html.studio .sc-cast {
-  position: absolute; z-index: 1; left: 34px; right: 34px; top: 26px; bottom: 62px;
+  position: absolute; z-index: 1; left: 34px; right: 34px; top: 26px;
   transform: translate(var(--sx, 0px), 46px) scale(.96, .9);
-  transition: transform .3s ease-out;
   transform-origin: 50% 100%;
+  transition: transform .3s ease-out;
   pointer-events: none;
 }
-html.studio .cast { position: absolute; display: block; background: rgba(0,0,8,.78); filter: blur(12px); }
-html.studio .cast-em {
-  left: 0; right: 0; top: 0; aspect-ratio: 1280 / 888;
-  -webkit-mask: url("emblem-plate.png") 0 0 / 100% 100% no-repeat; mask: url("emblem-plate.png") 0 0 / 100% 100% no-repeat;
+/* the blur sits on .cast and the mask on its ::before, so the masked shape is what gets blurred */
+html.studio .cast { display: block; position: relative; filter: blur(6px); }
+html.studio .cast::before {
+  content: ""; position: absolute; inset: 0; background: #000;
+  -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat;
 }
+html.studio .cast-em { --m: url("emblem-mark.png"); }
+html.studio .cast-word { --m: url("word-text.png"); filter: blur(6px); }
 @media (prefers-reduced-motion: no-preference) {
   html.studio .sc-float { animation: sc-bob 7s ease-in-out infinite; }
   html.studio .sc-cast .cast { animation: sc-cast 7s ease-in-out infinite; }
-  html.studio .gl-glare { animation: sc-glare 9s ease-in-out infinite; }
+  html.studio .sc-cast .cast-word { animation-name: sc-cast-word; }
 }
 @keyframes sc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes sc-cast { 0%, 100% { opacity: 1; filter: blur(11px); } 50% { opacity: .72; filter: blur(15px); } }
-@keyframes sc-glare { 0%, 55% { background-position: 120% 0; } 85%, 100% { background-position: -20% 0; } }
+@keyframes sc-cast-word { 0%, 100% { opacity: .9; filter: blur(5px); } 50% { opacity: .6; filter: blur(8px); } }
+@keyframes sc-cast { 0%, 100% { opacity: 1; filter: blur(4px); } 50% { opacity: .7; filter: blur(7px); } }
 html.studio #fanView .sheet:has(.ob) { padding-top: 18px; }
-/* the SUBCURRENT wordmark: the logo's own lettering, solid, extruded about 15px: fifteen
-   copies of the letters behind the face, each 1px lower and darker (connect.js colours them),
-   then a long, soft drop shadow beneath. Static, so the filter is drawn once. */
-html.studio .wd .wd-x { transform: translateY(calc(var(--k) * 1px)); }
-html.studio .wd {
-  position: relative; aspect-ratio: 1131 / 136; width: 84%; margin: 26px auto 22px;
-  filter: drop-shadow(0 3px 2px rgba(0,0,0,.7)) drop-shadow(0 14px 10px rgba(0,0,0,.85)) drop-shadow(0 30px 22px rgba(0,0,8,.75));
-}
