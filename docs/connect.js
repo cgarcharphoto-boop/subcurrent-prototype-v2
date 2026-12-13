@@ -23,19 +23,20 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=8';
+    studioLink.href = 'studio.css?v=12';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
     // The welcome stage, at the top of the welcome / sign-in sheet. Back to front:
-    //   - sc-stage.js: a wireframe spectrogram waving like a ribbon, and a dot orb on its plane
+    //   - sc-stage.js: a wireframe spectrogram waving like a ribbon
     //   - the shadows the glass casts onto that plane, well below it
-    //   - two glass cut-outs floating above: the emblem (its outline follows the spikes; the
-    //     gaps between spikes are engraved, S and C embossed) and the SUBCURRENT wordmark.
+    //   - the emblem, a glass cut-out floating above (its outline follows the spikes; the
+    //     gaps between spikes are engraved, S and C embossed)
+    //   - the SUBCURRENT wordmark in the logo's own lettering, extruded about 15px.
     // The masks are made from the supplied logo (emblem-*.png, word-*.png); studio.css builds
     // the glass. It all tilts with the pointer, a finger or the phone's motion.
     var stageScript = document.createElement('script');
-    stageScript.src = 'sc-stage.js?v=2';
+    stageScript.src = 'sc-stage.js?v=3';
     stageScript.defer = true;
     (document.head || document.documentElement).appendChild(stageScript);
     var plate = function (kind, inner) {
@@ -43,6 +44,15 @@
         '<i class="gl gl-face"></i><i class="gl gl-lit"></i><i class="gl gl-shade"></i>' +
         '<i class="gl gl-cyan"></i><i class="gl gl-mag"></i>' + inner +
         '</div><i class="gl gl-glare"></i></div>';
+    };
+    var extrusion = function () { // 15 one-pixel layers, lit violet at the face to near black at the back
+      var out = '';
+      for (var k = 15; k >= 1; k--) {
+        var f = (k - 1) / 14, mix = function (a, b) { return Math.round(a + (b - a) * f); };
+        out += '<i class="gl wd-x" style="--m:url(word-text.png);--k:' + k + ';background:rgb(' +
+          mix(142, 17) + ',' + mix(128, 10) + ',' + mix(240, 51) + ')"></i>';
+      }
+      return out;
     };
     var mountWelcome = function () {
       var ob = document.querySelector('#sheet .ob');
@@ -52,11 +62,11 @@
       host.setAttribute('role', 'img');
       host.setAttribute('aria-label', 'Subcurrent');
       host.innerHTML = '<canvas class="sc-bg" aria-hidden="true"></canvas>' +
-        '<div class="sc-cast" aria-hidden="true"><i class="cast cast-em"></i><i class="cast cast-word"></i></div>' +
+        '<div class="sc-cast" aria-hidden="true"><i class="cast cast-em"></i></div>' +
         '<div class="sc-float"><div class="sc-tilt">' +
         plate('em', '<i class="gl em-carve"></i><i class="gl em-carve-shade"></i><i class="gl em-carve-lit"></i>' +
           '<i class="gl em-wave"></i><span class="emboss"><i class="gl em-sc"></i><i class="gl em-sc-lit"></i><i class="gl em-sc-shade"></i></span>') +
-        plate('word', '<span class="emboss"><i class="gl wd-text"></i><i class="gl wd-lit"></i><i class="gl wd-shade"></i></span>') +
+        '<div class="wd">' + extrusion() + '<i class="gl wd-text"></i><i class="gl wd-lit"></i><i class="gl wd-shade"></i></div>' +
         '</div></div>';
       ob.insertBefore(host, ob.firstChild);
       var go = function () { window.SCStage ? SCStage.mount(host.querySelector('.sc-bg'), host) : setTimeout(go, 60); };

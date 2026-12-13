@@ -1,27 +1,16 @@
-// The welcome stage behind the glass emblem: a wireframe spectrogram that waves like a
-// ribbon, and a dot-particle orb resting on its plane, ringed by faint orbits.
+// The welcome stage behind the glass emblem: a wireframe spectrogram that waves like a ribbon.
 // SCStage.mount(canvas, host) draws into the canvas; host's --lx/--ly (the glass tilt, set
 // by connect.js) shift the scene a little the other way, for depth.
 // It stops when the canvas leaves the page, scrolls out of view or the tab is hidden, and
 // draws one still frame under reduced motion.
 (function () {
   'use strict';
-  var TAU = Math.PI * 2;
 
   function mount(canvas, host) {
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
     var mm = window.matchMedia('(prefers-reduced-motion: reduce)');
     var W = 0, H = 0, dpr = 1, raf = 0, visible = true, t0 = performance.now();
-
-    // the orb: a Fibonacci sphere of dots
-    var N = (navigator.hardwareConcurrency || 4) <= 4 ? 1500 : 2400;
-    var pts = new Float32Array(N * 3);
-    for (var i = 0; i < N; i++) {
-      var y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996323;
-      pts[i * 3] = Math.cos(th) * r; pts[i * 3 + 1] = y; pts[i * 3 + 2] = Math.sin(th) * r;
-    }
-    var BUCKETS = 7, paths = [];
 
     function size() {
       var b = canvas.getBoundingClientRect();
@@ -74,46 +63,6 @@
           r2 ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
         }
         ctx.stroke();
-      }
-
-      // ---- the orb, resting on the plane ---------------------------------------------------
-      var R = Math.min(W * .34, H * .3), ox = cx, oy = horizon - R * .62 + Math.sin(t * .6) * 3;
-      // glow under it
-      var glow = ctx.createRadialGradient(ox, oy, R * .2, ox, oy, R * 1.6);
-      glow.addColorStop(0, 'rgba(60,40,160,.28)'); glow.addColorStop(1, 'rgba(60,40,160,0)');
-      ctx.fillStyle = glow; ctx.fillRect(ox - R * 2, oy - R * 2, R * 4, R * 4);
-      // orbit rings
-      ctx.lineWidth = 1;
-      for (var k = 0; k < 3; k++) {
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.rotate(.5 + k * 1.15 + t * .04 * (k % 2 ? -1 : 1));
-        ctx.scale(1, .3 + .12 * k);
-        ctx.beginPath(); ctx.arc(0, 0, R * (1.35 + k * .22), 0, TAU);
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(140,230,220,' + (.1 - k * .02) + ')';
-        ctx.stroke();
-      }
-      // dots, wobbling like a soft body, turning slowly
-      var ry = t * .18 + tx * .02, rx = -.35 + ty * .02;
-      var cy_ = Math.cos(ry), sy_ = Math.sin(ry), cx_ = Math.cos(rx), sx_ = Math.sin(rx);
-      for (var b = 0; b < BUCKETS; b++) paths[b] = new Path2D();
-      for (var i2 = 0; i2 < N; i2++) {
-        var px = pts[i2 * 3], py = pts[i2 * 3 + 1], pz = pts[i2 * 3 + 2];
-        var w = 1 + .07 * Math.sin(px * 3 + t * 1.1) + .06 * Math.sin(py * 4 - t * .8) + .05 * Math.sin(pz * 5 + t * 1.4);
-        px *= w; py *= w; pz *= w;
-        var X = px * cy_ + pz * sy_, Z = -px * sy_ + pz * cy_;
-        var Y = py * cx_ - Z * sx_; Z = py * sx_ + Z * cx_;
-        var depth = (Z + 1.2) / 2.4;               // 0 back .. 1 front
-        var bi = Math.min(BUCKETS - 1, Math.max(0, (depth * BUCKETS) | 0));
-        var sz = .9 + depth * 1.1;
-        paths[bi].rect(ox + X * R - sz / 2, oy - Y * R - sz / 2, sz, sz);
-      }
-      for (var b2 = 0; b2 < BUCKETS; b2++) {
-        var a = .2 + .8 * (b2 / (BUCKETS - 1));
-        var tint = b2 / (BUCKETS - 1);
-        ctx.fillStyle = 'rgba(' + Math.round(150 + 30 * tint) + ',' + Math.round(170 + 60 * tint) + ',' + Math.round(235 - 10 * tint) + ',' + a.toFixed(3) + ')';
-        ctx.fill(paths[b2]);
       }
 
       if (!mm.matches && visible && !document.hidden) raf = requestAnimationFrame(frame);
