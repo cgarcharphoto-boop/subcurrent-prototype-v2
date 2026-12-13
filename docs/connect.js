@@ -23,16 +23,28 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=1';
+    studioLink.href = 'studio.css?v=2';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
-    // The home doorway (studio.css) opens the ticket.
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('#fanView .sc-hero')) return;
-      var t = document.querySelector('#tabbar button[data-v="tickets"]') ||
-        Array.prototype.find.call(document.querySelectorAll('#tabbar button'), function (b) { return /ticket/i.test(b.textContent); });
-      if (t) t.click();
-    });
+    // The 3D Subcurrent waveform (sc3d.js) sits at the top of the welcome / sign-in sheet.
+    var sc3dScript = document.createElement('script');
+    sc3dScript.src = 'sc3d.js?v=1';
+    (document.head || document.documentElement).appendChild(sc3dScript);
+    var mountWelcome = function () {
+      var ob = document.querySelector('#sheet .ob');
+      if (!ob || !window.SC3D || ob.querySelector('.sc3d')) return;
+      var host = document.createElement('div');
+      ob.insertBefore(host, ob.firstChild);
+      window.SC3D.mount(host);
+    };
+    sc3dScript.onload = mountWelcome;
+    var watchSheet = function () {
+      var sheet = document.getElementById('sheet');
+      if (!sheet) return setTimeout(watchSheet, 200);
+      new MutationObserver(mountWelcome).observe(sheet, { childList: true, subtree: true });
+      mountWelcome();
+    };
+    watchSheet();
     // iPadOS-style adaptive pointer (mouse/trackpad only; see cursor.js).
     var cursorScript = document.createElement('script');
     cursorScript.src = 'cursor.js?v=1';
