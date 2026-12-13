@@ -586,3 +586,66 @@ html.studio #fanView .ticket-head { background: none !important; border: 0 !impo
 html.studio #fanView .next-card::after { content: "SC // DENVER" !important; display: block !important; z-index: 1; }
 html.studio #fanView .ticket > :not(.drop):not(.ticket-meta) { background: transparent !important; box-shadow: none !important; }
 html.studio #fanView .ticket-head { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ============================================================================
+   v3: cleaner, with chromatic fringe and thicker floating glass
+   ========================================================================== */
+html.studio {
+  /* glass face: a diagonal specular sheen over a faint frost */
+  --n-glass:
+    linear-gradient(118deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 30%, rgba(255,255,255,0) 52%),
+    linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.025));
+  /* thickness + prismatic fringe + float */
+  --n-edge:
+    inset 0 1.5px 0 rgba(255,255,255,.34),
+    inset 1px 0 0 rgba(91,225,255,.38),
+    inset -1px 0 0 rgba(255,80,200,.32),
+    inset 0 -1px 0 rgba(255,80,200,.26),
+    inset 0 -18px 30px -22px rgba(0,0,0,.55),
+    0 2px 0 -1px rgba(91,225,255,.18),
+    0 34px 60px -24px rgba(0,0,0,.95),
+    0 14px 24px -14px rgba(0,0,0,.7),
+    0 40px 70px -40px rgba(91,59,217,.55);
+  --n-row: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.03));
+  --n-row-edge:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 1px 0 0 rgba(91,225,255,.22),
+    inset -1px 0 0 rgba(255,80,200,.18),
+    0 10px 20px -12px rgba(0,0,0,.8);
+  --n-lit-edge:
+    inset 0 1.5px 0 rgba(255,255,255,.45),
+    inset 1px 0 0 rgba(91,225,255,.5),
+    inset -1px 0 0 rgba(255,80,200,.45),
+    inset 0 -3px 6px -2px rgba(0,0,0,.3),
+    0 16px 30px -10px rgba(60,40,200,.8),
+    0 4px 10px -4px rgba(0,0,0,.6);
+  --n-scan: linear-gradient(transparent, transparent);
+}
+html.studio #fanView :is(.next-card, .ticket, .drop) { --n-hud: linear-gradient(transparent, transparent); }
+html.studio #fanView .next-card::after { content: none !important; display: none !important; }
+
+/* more air, so each panel floats */
+html.studio #fanView .next-card { margin: 18px 18px 0 !important; padding: 18px !important; }
+html.studio #fanView :is(.a2hs, .np) { margin: 18px 18px 0 !important; }
+html.studio #fanView .post { margin: 18px 18px 0; }
+html.studio #fanView .ticket { margin: 12px 18px 24px; }
+html.studio #fanView .ev-list { padding: 0 18px; gap: 10px; }
+html.studio #fanView .section-h { padding: 32px 22px 12px; }
+
+/* quieter text */
+html.studio #fanView .np-note,
+html.studio #fanView .section-h .small.muted { display: none; }
+html.studio #fanView .display,
+html.studio #fanView .page-h h1,
+html.studio #fanView .np-title { text-shadow: -1px 0 rgba(255,60,200,.45), 1px 0 rgba(60,225,255,.45) !important; }
+html.studio #fanView .qr-wrap .small.muted { font-family: var(--font); font-size: 12px; letter-spacing: 0; text-transform: none; }
+
+/* floating tab bar and sheet edges get the same glass */
+html.studio #fanView .tabbar { margin: 0 16px 16px; box-shadow: var(--n-edge) !important; }
+html.studio #fanView .tabbar button[aria-current=page] { background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
+html.studio .chrome .seg button[aria-pressed=true],
+html.studio #fanView .seg button[aria-pressed=true] { box-shadow: var(--n-lit-edge) !important; }
+html.studio #fanView .cf-img { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 1px rgba(255,255,255,.1), 1px 0 0 rgba(91,225,255,.35), -1px 0 0 rgba(255,80,200,.3), 0 26px 40px -18px rgba(0,0,0,.95) !important; }
+html.studio #fanView .poster-fringe,
+html.studio #fanView .next-card::before { box-shadow: 1px 0 0 rgba(91,225,255,.5), -1px 0 0 rgba(255,80,200,.45), 0 0 0 1px rgba(255,255,255,.14), 0 18px 30px -10px rgba(0,0,0,.8), 0 10px 30px -12px rgba(255,140,60,.4); }
+html.studio #fanView canvas.qr { box-shadow: 0 0 0 10px #fff, 1px 0 0 11px rgba(91,225,255,.6), -1px 0 0 11px rgba(255,80,200,.5), 0 24px 50px -10px rgba(0,0,0,.8), 0 0 46px 2px rgba(91,225,255,.45); }
