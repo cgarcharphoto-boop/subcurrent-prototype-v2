@@ -23,18 +23,25 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=4';
+    studioLink.href = 'studio.css?v=5';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
-    // The original Subcurrent logo sits at the top of the welcome / sign-in sheet, and tilts
-    // in 3D with the pointer, a finger or the phone's motion.
+    // The Subcurrent emblem, cut into a thick floating glass plate (studio.css), sits at the top of
+    // the welcome / sign-in sheet and tilts in 3D with the pointer, a finger or the phone's motion.
+    // Its layers are masks made from the supplied logo: emblem-wave, emblem-sc and emblem-carve.
     var mountWelcome = function () {
       var ob = document.querySelector('#sheet .ob');
       if (!ob || ob.querySelector('.sc-logo')) return;
       var host = document.createElement('div');
       host.className = 'sc-logo';
-      host.innerHTML = '<img src="subcurrent-logo.png" alt="Subcurrent" width="1400" height="1083">';
+      host.setAttribute('role', 'img');
+      host.setAttribute('aria-label', 'Subcurrent emblem on a floating glass plate');
+      host.innerHTML = '<div class="sc-float"><div class="sc-plate">' +
+        '<i class="em em-carve"></i><i class="em em-carve-shade"></i><i class="em em-carve-lit"></i>' +
+        '<i class="em em-wave"></i>' +
+        '<span class="em-sc-cast"><i class="em em-sc"></i><i class="em em-sc-lit"></i><i class="em em-sc-shade"></i></span>' +
+        '</div></div><i class="sc-shadow"></i>';
       ob.insertBefore(host, ob.firstChild);
     };
     var tiltLogo = function (el, x, y) { // x, y from -0.5 to 0.5

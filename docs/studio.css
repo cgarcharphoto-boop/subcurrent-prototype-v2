@@ -681,18 +681,93 @@ html.studio .chrome .seg button::after {
 }
 html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
 
-/* welcome: the original logo. subcurrent-logo.png is the supplied artwork with its black
-   ground made transparent; it tilts in 3D with the pointer or the phone. */
+/* welcome: the Subcurrent emblem cut into a thick, floating glass plate.
+   The layers are masks made from the supplied logo artwork:
+   - emblem-carve.png: the black between the spikes and around S and C, carved into the glass
+   - emblem-wave.png: the waveform, frosted glass at the surface
+   - emblem-sc.png: S and C, embossed and standing proud
+   Bevels are the same mask minus itself shifted 1.5px. The plate tilts with --lx/--ly (connect.js). */
 html.studio .sc-logo {
-  margin: 8px -6px 10px;
-  perspective: 700px;
+  position: relative;
+  margin: 6px 4px 8px;
+  padding: 14px 6px 46px;
+  perspective: 900px;
 }
-html.studio .sc-logo img {
-  display: block;
-  width: 100%;
-  height: auto;
+html.studio .sc-float { transform-style: preserve-3d; }
+html.studio .sc-plate {
+  --bev: 1.5px;
+  position: relative;
+  aspect-ratio: 1.36;
+  border-radius: 30px;
   transform: rotateX(var(--lx, 0deg)) rotateY(var(--ly, 0deg));
-  transition: transform .25s ease-out;
-  will-change: transform;
+  transition: transform .3s ease-out;
+  background:
+    linear-gradient(122deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 34%, rgba(255,255,255,0) 55%),
+    radial-gradient(120% 90% at 30% 0%, rgba(91,225,255,.12), transparent 60%),
+    linear-gradient(180deg, rgba(70,60,160,.32), rgba(20,16,60,.55));
+  box-shadow:
+    /* 1.5px bevel: lit top-left, shaded bottom-right, with the fringe just inside */
+    inset var(--bev) var(--bev) 0 rgba(255,255,255,.6),
+    inset calc(var(--bev) * -1) calc(var(--bev) * -1) 0 rgba(8,6,30,.55),
+    inset 3px 3px 0 rgba(91,225,255,.16),
+    inset -3px -3px 0 rgba(255,80,200,.14),
+    /* the glass edge: its thickness, seen below the face */
+    0 1px 0 rgba(170,160,255,.55), 0 2px 0 rgba(140,130,240,.5), 0 3px 0 rgba(115,104,226,.46),
+    0 4px 0 rgba(92,80,210,.44), 0 5px 0 rgba(72,60,190,.44), 0 6px 0 rgba(54,44,160,.5),
+    0 7px 0 rgba(36,28,120,.6),
+    0 12px 18px -10px rgba(0,0,0,.6);
 }
+html.studio .sc-plate .em {
+  position: absolute;
+  inset: 9% 6% 11%;
+  -webkit-mask: var(--m) center / contain no-repeat;
+  mask: var(--m) center / contain no-repeat;
+}
+/* carved: a dark recess, shaded on its top-left wall and lit on its bottom-right wall */
+html.studio .em-carve, html.studio .em-carve-shade, html.studio .em-carve-lit { --m: url("emblem-carve.png"); }
+html.studio .em-carve { background: linear-gradient(160deg, rgba(4,3,16,.86), rgba(14,10,40,.8)); }
+html.studio .sc-plate .em.em-carve-shade,
+html.studio .sc-plate .em.em-carve-lit {
+  -webkit-mask: var(--m) center / contain no-repeat, var(--m) calc(50% + var(--o)) calc(50% + var(--o)) / contain no-repeat;
+  -webkit-mask-composite: source-out;
+  mask: var(--m) center / contain no-repeat, var(--m) calc(50% + var(--o)) calc(50% + var(--o)) / contain no-repeat;
+  mask-composite: subtract;
+}
+html.studio .em-carve-shade { --o: 1.5px; background: rgba(0,0,0,.9); }
+html.studio .em-carve-lit { --o: -1.5px; background: rgba(190,180,255,.5); }
+/* the waveform: frosted glass at the surface */
+html.studio .em-wave {
+  --m: url("emblem-wave.png");
+  background: linear-gradient(165deg, rgba(255,255,255,.96) 0%, rgba(214,218,255,.78) 48%, rgba(240,236,255,.9) 100%);
+}
+/* S and C: embossed, standing proud, casting a shadow into the carving */
+html.studio .em-sc-cast {
+  position: absolute; inset: 0;
+  filter: drop-shadow(1.5px 2.5px 1.5px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(91,59,217,.55));
+}
+html.studio .em-sc, html.studio .em-sc-lit, html.studio .em-sc-shade { --m: url("emblem-sc.png"); }
+html.studio .em-sc { background: linear-gradient(170deg, #FFFFFF 0%, #DCDDFF 45%, #A9A6F0 100%); }
+html.studio .sc-plate .em.em-sc-lit,
+html.studio .sc-plate .em.em-sc-shade {
+  -webkit-mask: var(--m) center / contain no-repeat, var(--m) calc(50% + var(--o)) calc(50% + var(--o)) / contain no-repeat;
+  -webkit-mask-composite: source-out;
+  mask: var(--m) center / contain no-repeat, var(--m) calc(50% + var(--o)) calc(50% + var(--o)) / contain no-repeat;
+  mask-composite: subtract;
+}
+html.studio .em-sc-lit { --o: 1.5px; background: #FFFFFF; }
+html.studio .em-sc-shade { --o: -1.5px; background: rgba(40,28,110,.85); }
+/* the drop shadow on the floor, well below the plate */
+html.studio .sc-shadow {
+  position: absolute; left: 14%; right: 14%; bottom: 8px; height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.8), rgba(0,0,0,0));
+  filter: blur(6px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.studio .sc-float { animation: sc-bob 6s ease-in-out infinite; }
+  html.studio .sc-shadow { animation: sc-bob-shadow 6s ease-in-out infinite; }
+}
+@keyframes sc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes sc-bob-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.86); opacity: .7; } }
 html.studio #fanView .sheet:has(.ob) { padding-top: 24px; }
