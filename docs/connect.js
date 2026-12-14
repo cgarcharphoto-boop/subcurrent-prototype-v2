@@ -23,7 +23,7 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=18';
+    studioLink.href = 'studio.css?v=20';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -126,7 +126,15 @@
           head.className = 'sc-head';
           head.setAttribute('role', 'img');
           head.setAttribute('aria-label', 'Subcurrent');
-          head.innerHTML = solid('word', 'sc-wordmark.svg', 9);
+          // SUBCURRENT, a HUD underline with low-end readouts, then AFTERS smaller, same lettering
+          head.innerHTML = solid('word', 'sc-wordmark.svg', 9) +
+            '<div class="hud-line" aria-hidden="true"><i class="hud-glint"></i></div>' +
+            '<div class="hud-read" aria-hidden="true">' +
+              '<span class="hud-l"><span class="hud-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>SUB 38.2 Hz</span>' +
+              '<span class="hud-c">20 \u2013 120 Hz</span>' +
+              '<span class="hud-r">LOW END +6 dB<i class="hud-dot"></i></span>' +
+            '</div>' +
+            solid('afters', 'sc-afters.svg', 3);
           hero.insertAdjacentElement('afterend', head);
         }
         if (!pxQueued) { pxQueued = true; requestAnimationFrame(parallax); }
