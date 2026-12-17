@@ -23,7 +23,7 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=20';
+    studioLink.href = 'studio.css?v=21';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -143,9 +143,32 @@
       onRender();
     };
     watchBody();
+    // Teams, Ops tab: "Log incident / Call medic / Request backup" sit at the very bottom of the
+    // generated page. Move them under the headcount, where they need no scrolling.
+    var watchCrew = function () {
+      var body = document.getElementById('tBody');
+      if (!body) return setTimeout(watchCrew, 200);
+      var lift = function () {
+        var quick = body.querySelector('.t-quick'), cap = body.querySelector('.cap');
+        if (quick && cap && cap.nextElementSibling !== quick) cap.insertAdjacentElement('afterend', quick);
+      };
+      new MutationObserver(lift).observe(body, { childList: true });
+      lift();
+      // Crew confirmations ("Sent. Ops and security are pinged.") use the fan app's toast, which is
+      // hidden along with the fan view. Keep the toast in whichever phone is showing.
+      var teams = document.getElementById('teamsView');
+      var placeToast = function () {
+        var toastEl = document.getElementById('fanToast');
+        var home = document.getElementById(teams.classList.contains('on') ? 'tApp' : 'app');
+        if (toastEl && home && toastEl.parentNode !== home) home.appendChild(toastEl);
+      };
+      new MutationObserver(placeToast).observe(teams, { attributes: true, attributeFilter: ['class'] });
+      placeToast();
+    };
+    watchCrew();
     // Glare: a faint highlight follows the pointer across a button's glass.
     document.addEventListener('pointermove', function (e) {
-      var b = e.target.closest && e.target.closest('#fanView .btn, .chrome .seg button');
+      var b = e.target.closest && e.target.closest('#fanView .btn, #teamsView .btn, .chrome .seg button');
       if (!b) return;
       var r = b.getBoundingClientRect();
       b.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(0) + '%');

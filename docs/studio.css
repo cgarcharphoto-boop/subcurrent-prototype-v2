@@ -1,8 +1,9 @@
 /* ============================================================================
-   Subcurrent neo-tactile system: fan app + shared header
+   Subcurrent neo-tactile system: fan app, Teams portal + shared header
    Loaded by connect.js after theme.css and scoped under html.studio (set by
    connect.js), so it outranks the generated styles without touching the
-   generated DOM. Teams and the owner portal keep theme.css for now.
+   generated DOM. Rules for both phones use :is(#fanView, #teamsView); the crew
+   screens have their own section at the end. The owner portal keeps theme.css for now.
 
    Frosted glass over a lit room, tactile pill controls, thin oversized figures,
    with a cyberpunk edge (corner brackets, mono readouts, chromatic titles) and
@@ -52,7 +53,7 @@ html.studio #fanView :is(.next-card, .ticket, .drop) {
 
 /* The generated components read these variables, so most of the app follows. */
 html.studio .chrome,
-html.studio #fanView,
+html.studio :is(#fanView, #teamsView),
 html.studio #sc-panel {
   --bg: transparent;
   --bg-2: transparent;
@@ -82,13 +83,13 @@ html.studio #sc-panel {
 
 /* ---- The lit room -------------------------------------------------------------- */
 
-html.studio #fanView .phone {
+html.studio :is(#fanView, #teamsView) .phone {
   background: transparent;
   border-color: #0A0914;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 60px 120px -30px rgba(0,0,0,.9) !important;
 }
 /* the room is painted on the page, behind the particle field (#flow3d), and scrolls slower than the glass */
-html.studio body:has(#fanView.on) {
+html.studio body:has(:is(#fanView, #teamsView).on) {
   background:
     radial-gradient(50vmax 30vmax at 8% 14%, rgba(30, 140, 255, .5), transparent 70%),
     radial-gradient(36vmax 22vmax at 60% 24%, rgba(255, 122, 46, .22), transparent 70%),
@@ -99,18 +100,18 @@ html.studio body:has(#fanView.on) {
   background-repeat: no-repeat !important;
   background-color: var(--n-night) !important;
 }
-html.studio body:has(#fanView.on) .stage { background: transparent !important; }
-html.studio body:has(#fanView.on) #flow3d { opacity: .5; }
-html.studio #fanView .app { background: transparent !important; }
-html.studio #fanView .app-body { background: transparent !important; }
-html.studio #fanView :is(h1, h2, h3, h4, .np-title, .h1, .countdown, .kicker, .section-h h2) { text-shadow: none !important; }
-html.studio #fanView [data-tilt]::after { display: none !important; }
-html.studio #fanView :focus-visible { outline: 2px solid var(--n-cyan); outline-offset: 2px; }
+html.studio body:has(:is(#fanView, #teamsView).on) .stage { background: transparent !important; }
+html.studio body:has(:is(#fanView, #teamsView).on) #flow3d { opacity: .5; }
+html.studio :is(#fanView, #teamsView) .app { background: transparent !important; }
+html.studio :is(#fanView, #teamsView) .app-body { background: transparent !important; }
+html.studio :is(#fanView, #teamsView) :is(h1, h2, h3, h4, .np-title, .h1, .countdown, .kicker, .section-h h2) { text-shadow: none !important; }
+html.studio :is(#fanView, #teamsView) [data-tilt]::after { display: none !important; }
+html.studio :is(#fanView, #teamsView) :focus-visible { outline: 2px solid var(--n-cyan); outline-offset: 2px; }
 
 /* ---- Type ------------------------------------------------------------------------ */
-html.studio #fanView * { font-stretch: 100%; }
-html.studio #fanView .app { font-size: 15px; line-height: 1.47; font-weight: 400; color: var(--n-ink); }
-html.studio #fanView .display,
+html.studio :is(#fanView, #teamsView) * { font-stretch: 100%; }
+html.studio :is(#fanView, #teamsView) .app { font-size: 15px; line-height: 1.47; font-weight: 400; color: var(--n-ink); }
+html.studio :is(#fanView, #teamsView) .display,
 html.studio #fanView .page-h h1 {
   font-stretch: 70%;
   font-weight: 750;
@@ -120,9 +121,9 @@ html.studio #fanView .page-h h1 {
   text-transform: uppercase;
   text-shadow: var(--n-chroma) !important;
 }
-html.studio #fanView .display.sm { font-size: 28px; }
-html.studio #fanView .h1 { font-weight: 650; font-size: 28px; letter-spacing: -.02em; text-transform: none; }
-html.studio #fanView .kicker,
+html.studio :is(#fanView, #teamsView) .display.sm { font-size: 28px; }
+html.studio :is(#fanView, #teamsView) .h1 { font-weight: 650; font-size: 28px; letter-spacing: -.02em; text-transform: none; }
+html.studio :is(#fanView, #teamsView) .kicker,
 html.studio #fanView .section-h h2 {
   font-family: var(--font);
   font-size: 12px;
@@ -133,14 +134,14 @@ html.studio #fanView .section-h h2 {
 }
 html.studio #fanView .section-h { padding: 26px 20px 10px; }
 html.studio #fanView .section-h::after { display: none; }
-html.studio #fanView .small { font-size: 13px; }
-html.studio #fanView .fine { font-size: 12px; color: var(--n-ink-3); }
-html.studio #fanView .lilac,
-html.studio #fanView .muted { color: var(--n-ink-2); }
-html.studio #fanView .link { color: var(--n-cyan); }
+html.studio :is(#fanView, #teamsView) .small { font-size: 13px; }
+html.studio :is(#fanView, #teamsView) .fine { font-size: 12px; color: var(--n-ink-3); }
+html.studio :is(#fanView, #teamsView) .lilac,
+html.studio :is(#fanView, #teamsView) .muted { color: var(--n-ink-2); }
+html.studio :is(#fanView, #teamsView) .link { color: var(--n-cyan); }
 
 /* ---- Tactile controls -------------------------------------------------------------- */
-html.studio #fanView .btn {
+html.studio :is(#fanView, #teamsView) .btn {
   min-height: 50px;
   padding: 0 22px;
   border-radius: 999px;
@@ -154,33 +155,33 @@ html.studio #fanView .btn {
   color: var(--n-ink);
   transition: transform .12s ease-out, filter .12s;
 }
-html.studio #fanView .btn.sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
-html.studio #fanView .btn:active { transform: scale(.97); }
-html.studio #fanView :is(.btn.primary, .btn.alpen) {
+html.studio :is(#fanView, #teamsView) .btn.sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
+html.studio :is(#fanView, #teamsView) .btn:active { transform: scale(.97); }
+html.studio :is(#fanView, #teamsView) :is(.btn.primary, .btn.alpen) {
   background: var(--n-lit) !important;
   color: #fff !important;
   box-shadow: var(--n-lit-edge) !important;
   filter: none !important;
 }
-html.studio #fanView :is(.btn.primary, .btn.alpen):hover { filter: brightness(1.08) !important; }
-html.studio #fanView .btn.pay {
+html.studio :is(#fanView, #teamsView) :is(.btn.primary, .btn.alpen):hover { filter: brightness(1.08) !important; }
+html.studio :is(#fanView, #teamsView) .btn.pay {
   background: var(--n-frost) !important;
   color: #0B0E1E !important;
   box-shadow: inset 0 1px 0 #fff, 0 10px 24px -10px rgba(0,0,0,.7) !important;
 }
-html.studio #fanView .btn.ghost {
+html.studio :is(#fanView, #teamsView) .btn.ghost {
   background: var(--n-row) !important;
   border: 0 !important;
   box-shadow: var(--n-row-edge) !important;
   color: var(--n-ink) !important;
 }
-html.studio #fanView .icon-btn {
+html.studio :is(#fanView, #teamsView) .icon-btn {
   border-radius: 50%;
   color: var(--n-ink);
   background: var(--n-row);
   box-shadow: var(--n-row-edge);
 }
-html.studio #fanView .topbar .icon-btn,
+html.studio :is(#fanView, #teamsView) .topbar .icon-btn,
 html.studio #fanView .post .icon-btn { background: none; box-shadow: none; }
 html.studio #fanView :is(.chips-row, .chips-pick, .segs) button,
 html.studio #fanView .chip-btn {
@@ -198,7 +199,7 @@ html.studio #fanView .chip-btn[aria-pressed=true] {
   box-shadow: inset 0 0 0 1px rgba(91,225,255,.6), 0 0 18px -6px rgba(91,225,255,.7);
   color: var(--n-ink);
 }
-html.studio #fanView :is(.chip, .badge, .role) {
+html.studio :is(#fanView, #teamsView) :is(.chip, .badge, .role) {
   font-family: var(--n-mono);
   font-size: 10.5px;
   letter-spacing: .06em;
@@ -208,14 +209,14 @@ html.studio #fanView :is(.chip, .badge, .role) {
   border: 1px solid rgba(91,225,255,.35);
   color: var(--n-cyan) !important;
 }
-html.studio #fanView .input {
+html.studio :is(#fanView, #teamsView) .input {
   border-radius: 16px;
   background: rgba(255,255,255,.06);
   border: 0;
   box-shadow: var(--n-row-edge);
   color: var(--n-ink);
 }
-html.studio #fanView .input:focus { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7), 0 0 20px -6px rgba(91,225,255,.6); }
+html.studio :is(#fanView, #teamsView) .input:focus { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7), 0 0 20px -6px rgba(91,225,255,.6); }
 
 /* ---- Glass panels ------------------------------------------------------------------ */
 html.studio #fanView :is(.next-card, .a2hs, .np, .ticket, .drop, .composer, .ev-cta, .bub-card) {
@@ -390,7 +391,7 @@ html.studio #fanView .ev-title { font-weight: 620; font-size: 16px; text-transfo
 html.studio #fanView .ev-price b { font-weight: 600; }
 
 /* ---- Floating glass tab bar --------------------------------------------------------- */
-html.studio #fanView .tabbar {
+html.studio :is(#fanView, #teamsView) .tabbar {
   margin: 0 14px 14px;
   height: 68px;
   padding: 0 6px !important;
@@ -403,8 +404,8 @@ html.studio #fanView .tabbar {
   box-shadow: var(--n-edge);
   perspective: none;
 }
-html.studio #fanView .tb-puck { display: none !important; }
-html.studio #fanView .tabbar button {
+html.studio :is(#fanView, #teamsView) .tb-puck { display: none !important; }
+html.studio :is(#fanView, #teamsView) .tabbar button {
   height: 56px;
   justify-content: center;
   border-radius: 999px;
@@ -416,15 +417,15 @@ html.studio #fanView .tabbar button {
   background: none !important;
   border: 0 !important;
 }
-html.studio #fanView .tabbar button svg,
-html.studio #fanView .tabbar button[aria-current=page] svg { transform: none !important; filter: none !important; animation: none !important; }
-html.studio #fanView .tabbar button[aria-current=page] {
+html.studio :is(#fanView, #teamsView) .tabbar button svg,
+html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] svg { transform: none !important; filter: none !important; animation: none !important; }
+html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] {
   color: var(--n-ink);
   background: rgba(255,255,255,.12) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.08);
 }
-html.studio #fanView .tabbar button::after { display: none !important; }
-html.studio #fanView .tabbar button[aria-current=page]::after {
+html.studio :is(#fanView, #teamsView) .tabbar button::after { display: none !important; }
+html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page]::after {
   display: block !important;
   content: "";
   position: absolute; left: 50%; bottom: 5px; top: auto;
@@ -503,7 +504,7 @@ html.studio #fanView .bub-t { border-radius: 20px; background: var(--n-row); box
 html.studio #fanView .bub-row.out .bub-t { background: var(--n-lit); color: #fff; box-shadow: var(--n-lit-edge); }
 
 /* ---- Toasts, banners, Live panel ---------------------------------------------------- */
-html.studio #fanView .toast {
+html.studio :is(#fanView, #teamsView) .toast {
   background: var(--n-frost);
   color: #0B0E1E;
   border-radius: 999px;
@@ -540,15 +541,15 @@ html.studio #sc-panel {
 html.studio #sc-panel canvas { filter: grayscale(1) contrast(3); }
 
 /* ---- Desktop: the phone's notes ----------------------------------------------------- */
-html.studio #fanView .side-notes h2 { font-stretch: 125%; font-size: 18px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-html.studio #fanView .side-notes ol { font-size: 14px; color: var(--n-ink-2); }
-html.studio #fanView .dp-h { font-family: var(--n-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--n-cyan); }
-html.studio #fanView .seg { background: rgba(255,255,255,.06); border: 0; border-radius: 999px; box-shadow: var(--n-row-edge); }
-html.studio #fanView .seg button { border-radius: 999px !important; color: var(--n-ink-2); clip-path: none !important; }
-html.studio #fanView .seg button[aria-pressed=true] { background: var(--n-lit) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+html.studio :is(#fanView, #teamsView) .side-notes h2 { font-stretch: 125%; font-size: 18px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+html.studio :is(#fanView, #teamsView) .side-notes ol { font-size: 14px; color: var(--n-ink-2); }
+html.studio :is(#fanView, #teamsView) .dp-h { font-family: var(--n-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--n-cyan); }
+html.studio :is(#fanView, #teamsView) .seg { background: rgba(255,255,255,.06); border: 0; border-radius: 999px; box-shadow: var(--n-row-edge); }
+html.studio :is(#fanView, #teamsView) .seg button { border-radius: 999px !important; color: var(--n-ink-2); clip-path: none !important; }
+html.studio :is(#fanView, #teamsView) .seg button[aria-pressed=true] { background: var(--n-lit) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
 
 @media (prefers-reduced-motion: reduce) {
-  html.studio #fanView .btn { transition: none; }
+  html.studio :is(#fanView, #teamsView) .btn { transition: none; }
 }
 
 /* ---- Fixes after review ------------------------------------------------------------- */
@@ -560,7 +561,7 @@ html.studio #fanView .sheet:has(.ob) {
     #07061A !important;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html.studio #fanView .tabbar button :is(.num, .dot, i:not(.tb-puck)) {
+html.studio :is(#fanView, #teamsView) .tabbar button :is(.num, .dot, i:not(.tb-puck)) {
   background: var(--n-lit) !important;
   color: #fff !important;
   box-shadow: 0 0 0 2px rgba(20,18,46,.9), 0 0 10px rgba(91,59,217,.8) !important;
@@ -618,16 +619,16 @@ html.studio #fanView .section-h { padding: 32px 22px 12px; }
 /* quieter text */
 html.studio #fanView .np-note,
 html.studio #fanView .section-h .small.muted { display: none; }
-html.studio #fanView .display,
+html.studio :is(#fanView, #teamsView) .display,
 html.studio #fanView .page-h h1,
 html.studio #fanView .np-title { text-shadow: -1px 0 rgba(255,60,200,.45), 1px 0 rgba(60,225,255,.45) !important; }
 html.studio #fanView .qr-wrap .small.muted { font-family: var(--font); font-size: 12px; letter-spacing: 0; text-transform: none; }
 
 /* floating tab bar and sheet edges get the same glass */
-html.studio #fanView .tabbar { margin: 0 16px 16px; box-shadow: var(--n-edge) !important; }
-html.studio #fanView .tabbar button[aria-current=page] { background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
+html.studio :is(#fanView, #teamsView) .tabbar { margin: 0 16px 16px; box-shadow: var(--n-edge) !important; }
+html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] { background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
 html.studio .chrome .seg button[aria-pressed=true],
-html.studio #fanView .seg button[aria-pressed=true] { box-shadow: var(--n-lit-edge) !important; }
+html.studio :is(#fanView, #teamsView) .seg button[aria-pressed=true] { box-shadow: var(--n-lit-edge) !important; }
 html.studio #fanView .cf-img { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 1px rgba(255,255,255,.1), 1px 0 0 rgba(91,225,255,.35), -1px 0 0 rgba(255,80,200,.3), 0 26px 40px -18px rgba(0,0,0,.95) !important; }
 html.studio #fanView .poster-fringe,
 html.studio #fanView .next-card::before { box-shadow: 1px 0 0 rgba(91,225,255,.5), -1px 0 0 rgba(255,80,200,.45), 0 0 0 1px rgba(255,255,255,.14), 0 18px 30px -10px rgba(0,0,0,.8), 0 10px 30px -12px rgba(255,140,60,.4); }
@@ -659,9 +660,9 @@ html.studio #fanView .cf-img { -webkit-box-reflect: below 6px linear-gradient(tr
 
 
 /* glare: a faint highlight that follows the pointer, and a slow sweep of light */
-html.studio #fanView .btn,
+html.studio :is(#fanView, #teamsView) .btn,
 html.studio .chrome .seg button { position: relative; overflow: hidden; isolation: isolate; }
-html.studio #fanView .btn::after,
+html.studio :is(#fanView, #teamsView) .btn::after,
 html.studio .chrome .seg button::after {
   content: "";
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
@@ -671,15 +672,15 @@ html.studio .chrome .seg button::after {
   mix-blend-mode: screen;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html.studio #fanView .btn::after,
+  html.studio :is(#fanView, #teamsView) .btn::after,
   html.studio .chrome .seg button::after { animation: n-glare 9s ease-in-out infinite; }
-  html.studio #fanView .btn:nth-of-type(2n)::after { animation-delay: 3.4s; }
+  html.studio :is(#fanView, #teamsView) .btn:nth-of-type(2n)::after { animation-delay: 3.4s; }
 }
 @keyframes n-glare {
   0%, 78% { background-position: 0 0, -150% 0; }
   100% { background-position: 0 0, 250% 0; }
 }
-html.studio #fanView .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
+html.studio :is(#fanView, #teamsView) .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
 
 /* welcome stage: see connect.js (mountWelcome) for the layers.
    The logo is the supplied artwork traced to vectors (sc-emblem.svg, sc-wordmark.svg).
@@ -803,3 +804,223 @@ html.studio #fanView .hud-eq i:nth-child(7) { transform: scaleY(.15); }
 @keyframes hud-glint { 0% { left: 10%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 90%; opacity: 0; } }
 @keyframes hud-blink { 0% { opacity: 1; } 100% { opacity: .25; } }
 @keyframes hud-eq { 0% { transform: scaleY(.2); } 100% { transform: scaleY(1); } }
+
+/* ============================================================================
+   Teams portal: the crew's phone
+   Read at arm's length in a dark, loud room. Colour only ever means state:
+   cyan is normal, green is good, amber is a warning, magenta needs someone now.
+   The talk button is a subwoofer, the headcount is a level meter.
+   ========================================================================== */
+html.studio #teamsView {
+  --t-hot: #FF4FC8;
+  --t-hot-ink: #FF9BE2;
+  --t-hot-lit: linear-gradient(180deg, #F04DBB, #C21F8F 55%, #8A1170);
+}
+/* entry held: the whole room turns, so nobody has to read a number */
+html.studio body:has(#teamsView.on .cap-held) {
+  background:
+    radial-gradient(60vmax 34vmax at 10% 10%, rgba(214, 24, 150, .5), transparent 70%),
+    radial-gradient(60vmax 34vmax at 100% 56%, rgba(110, 14, 120, .75), transparent 72%),
+    radial-gradient(50vmax 28vmax at 6% 100%, rgba(150, 18, 90, .5), transparent 70%),
+    var(--n-night) !important;
+}
+
+/* heads */
+html.studio #teamsView .t-top { padding: 22px 20px 10px; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.studio #teamsView .t-top .kicker { font: 500 13px/1.3 var(--font) !important; letter-spacing: 0; text-transform: none; color: var(--n-ink-2) !important; }
+html.studio #teamsView .t-top .display.sm { font-size: 34px; margin-top: 3px; }
+html.studio #teamsView .topbar { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 14px 12px 6px; }
+html.studio #teamsView .topbar .icon-btn { width: 44px; height: 44px; }
+html.studio #teamsView .topbar-t { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+html.studio #teamsView .t-h { padding: 30px 22px 12px !important; }
+html.studio #teamsView .t-h h2 { font-size: 17px !important; font-weight: 650 !important; color: var(--n-ink) !important; }
+html.studio #teamsView .fine.pad { padding: 18px 22px; color: var(--n-ink-2); }
+
+/* people: glass discs, each keeping a little of their own hue so faces are quick to find */
+html.studio #teamsView .tav {
+  font-family: var(--font);
+  font-weight: 650;
+  color: var(--n-ink);
+  background: linear-gradient(160deg, hsl(var(--h) 60% 62% / .5), hsl(var(--h) 60% 40% / .18));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px hsl(var(--h) 70% 72% / .4);
+}
+
+/* status */
+html.studio #teamsView .t-dot { background: rgba(255,255,255,.08); color: var(--n-ink-2); font-size: 12.5px !important; }
+html.studio #teamsView .t-dot.on { background: rgba(95,227,168,.13); color: var(--n-good) !important; }
+html.studio #teamsView .t-dot.break { background: rgba(255,200,97,.14); color: var(--n-warn) !important; }
+html.studio #teamsView .t-dot.off { opacity: 1; color: var(--n-ink-3); }
+html.studio #teamsView :is(.t-ok, .t-okc) { color: var(--n-good); }
+
+/* glass: the two live readings float as panels, everything else is a row */
+html.studio #teamsView :is(.t-card, .cap) {
+  margin: 14px 18px 0;
+  border: 0 !important;
+  border-radius: 26px !important;
+  background: var(--n-glass) !important;
+  box-shadow: var(--n-edge) !important;
+}
+html.studio #teamsView .t-card { padding: 16px 16px 16px 20px; }
+html.studio #teamsView .t-card .small { white-space: nowrap; }
+html.studio #teamsView .t-card .btn { padding: 0 14px; font-size: 14px; white-space: nowrap; }
+html.studio #teamsView .t-big { font-weight: 250; font-size: 34px; line-height: 1.1; letter-spacing: -.035em; margin-top: 2px; }
+html.studio #teamsView :is(.t-alerts li, .t-tasks li, .t-chans button) {
+  border: 0 !important;
+  border-radius: 20px !important;
+  padding: 13px 14px;
+  background: var(--n-row) !important;
+  box-shadow: var(--n-row-edge);
+}
+html.studio #teamsView :is(.t-alerts, .t-tasks, .t-chans, .t-roster) { padding: 0 18px; gap: 10px; }
+html.studio #teamsView :is(.t-alerts, .t-tasks, .t-chans, .t-roster) b { font-size: 15.5px; font-weight: 620; letter-spacing: -.005em; }
+
+/* headcount: a level meter, filling towards the 95% mark */
+html.studio #teamsView .cap { padding: 14px 20px 16px; }
+html.studio #teamsView :is(.cap-h, .cap-f) { font-size: 14px !important; color: var(--n-ink-2); }
+html.studio #teamsView .cap-h b { font-weight: 200; font-size: 58px; line-height: 1; letter-spacing: -.05em; color: var(--n-ink); }
+html.studio #teamsView .cap-h i { font-size: 18px; font-weight: 400; letter-spacing: -.01em; margin-left: 5px; color: var(--n-ink-3); }
+html.studio #teamsView .cap-bar {
+  --seg: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+  height: 18px !important;
+  margin: 10px 0 10px;
+  border-radius: 0 !important;
+  overflow: visible;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.1) 0 5px, transparent 5px 8px) !important;
+}
+html.studio #teamsView .cap-bar i {
+  border-radius: 0;
+  background: linear-gradient(90deg, #4E3FD0, #5BA8FF 55%, var(--n-cyan));
+  -webkit-mask: var(--seg); mask: var(--seg);
+}
+html.studio #teamsView .cap-bar em { top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--n-ink); }
+html.studio #teamsView .cap.cap-warn .cap-bar i { background: linear-gradient(90deg, #4E3FD0, #5BA8FF 45%, var(--n-warn) 88%); }
+html.studio #teamsView .cap.cap-warn .cap-f span:first-child { color: var(--n-warn); font-weight: 650; }
+html.studio #teamsView .cap.cap-held { box-shadow: inset 0 0 0 1.5px var(--t-hot), var(--n-edge) !important; }
+html.studio #teamsView .cap.cap-held .cap-bar i { background: linear-gradient(90deg, #8A1170, var(--t-hot)); }
+html.studio #teamsView .cap.cap-held .cap-f span:first-child { color: var(--t-hot-ink); font-weight: 700; }
+
+/* call for help: connect.js moves this under the headcount, so it never needs a scroll */
+html.studio #teamsView .t-quick { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; padding: 14px 18px 0; }
+html.studio #teamsView .t-quick .btn { min-height: 52px; padding: 0 6px; justify-content: center; text-align: center; font-size: 14px; line-height: 1.15; white-space: normal; box-shadow: inset 0 0 0 1px rgba(255,79,200,.42), var(--n-row-edge) !important; }
+
+/* pings and tasks */
+html.studio #teamsView .t-k { width: 32px; height: 32px; border-radius: 50% !important; font-family: var(--font); background: rgba(91,225,255,.14); color: var(--n-cyan); }
+html.studio #teamsView :is(.k-urgent, .k-capacity) .t-k { background: rgba(255,79,200,.2); color: var(--t-hot-ink); }
+html.studio #teamsView .k-break .t-k { background: rgba(255,200,97,.16); color: var(--n-warn); }
+html.studio #teamsView .t-chk { position: relative; width: 30px; height: 30px; border: 1.5px solid rgba(91,225,255,.6) !important; background-color: rgba(91,225,255,.06); }
+html.studio #teamsView .t-chk::after { content: ""; position: absolute; inset: -9px; } /* 48px target */
+html.studio #teamsView .t-chk[aria-pressed=true] { background-color: #4E3FD0; border-color: transparent !important; }
+html.studio #teamsView .t-tasks li.done b { color: var(--n-ink-3); }
+
+/* run of show */
+html.studio #teamsView .t-ros { margin: 0 18px; padding: 8px; border-radius: 26px; background: var(--n-glass); box-shadow: var(--n-edge); }
+html.studio #teamsView .t-ros li { grid-template-columns: 74px 1fr auto; padding: 10px 12px; border: 0; border-radius: 18px; font-size: 15px; }
+html.studio #teamsView .t-ros li b { font-weight: 600; }
+html.studio #teamsView .t-ros li span { font-size: 13px; color: var(--n-ink-2); font-variant-numeric: tabular-nums; }
+html.studio #teamsView .t-ros li.past { opacity: .6; }
+html.studio #teamsView .t-ros li.past b { font-weight: 450; }
+html.studio #teamsView .t-ros li.now { border-radius: 18px; background: linear-gradient(90deg, rgba(91,225,255,.2), rgba(91,225,255,.06)); box-shadow: inset 0 0 0 1px rgba(91,225,255,.45); }
+html.studio #teamsView .t-ros li em { background: var(--n-cyan) !important; color: #06121E; border-radius: 999px; font-weight: 700; }
+
+/* chat */
+html.studio #teamsView .t-hash { width: 40px; height: 40px; border-radius: 50% !important; font-family: var(--font); font-weight: 400; font-size: 19px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: var(--n-ink-2); }
+html.studio #teamsView .t-un { border-radius: 999px !important; background: var(--n-lit); box-shadow: 0 0 12px -2px rgba(91,59,217,.9); }
+html.studio #teamsView #tBody:has(> .t-send) { display: flex; flex-direction: column; padding-bottom: 0; }
+html.studio #teamsView #tBody:has(> .t-send) .t-thread { flex: 1 0 auto; align-content: end; }
+html.studio #teamsView .t-thread { padding: 10px 18px 16px; gap: 12px; }
+html.studio #teamsView .t-thread li > div { padding: 10px 14px; border: 0; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #teamsView .t-thread li p { font-size: 15px; }
+html.studio #teamsView .t-thread li.me > div { background: var(--n-lit) !important; box-shadow: var(--n-lit-edge); }
+html.studio #teamsView .t-thread li.me .muted { color: rgba(255,255,255,.82); }
+html.studio #teamsView .t-thread li.al > div { background: rgba(255,79,200,.13); box-shadow: inset 0 0 0 1px rgba(255,79,200,.55); }
+html.studio #teamsView .t-thread li.al:is(.k-task, .k-set, .k-info) > div { background: rgba(91,225,255,.09); box-shadow: inset 0 0 0 1px rgba(91,225,255,.4); }
+html.studio #teamsView .t-send { margin: 0 16px 12px; padding: 6px; border: 0; border-radius: 999px; background: rgba(20,18,46,.72) !important; box-shadow: var(--n-edge); }
+html.studio #teamsView .t-send input { padding: 0 14px !important; min-height: 44px; font-size: 16px; border: 0 !important; background: none !important; color: var(--n-ink); }
+html.studio #teamsView .t-send:focus-within { box-shadow: var(--n-edge), 0 0 0 1.5px rgba(91,225,255,.7); }
+html.studio #teamsView .t-send input:focus { box-shadow: none !important; }
+html.studio #teamsView .t-send input::placeholder { color: var(--n-ink-2); }
+html.studio #teamsView .t-send .btn { min-height: 44px; }
+html.studio #teamsView .t-voice i { background: var(--n-cyan); border-radius: 99px; }
+
+/* talk: the button is a subwoofer. Rubber surround, cone, dust cap. Holding it drives the cone. */
+html.studio #teamsView .wk-ch { gap: 6px; padding: 6px 18px 0; }
+html.studio #teamsView .wk-ch button { flex: 1 0 auto; justify-content: center; text-align: center; min-height: 44px; padding: 0 9px; font-size: 14px; font-weight: 550; border: 0; background: var(--n-row); box-shadow: var(--n-row-edge); color: var(--n-ink-2); }
+html.studio #teamsView .wk-ch button[aria-pressed=true] { background: linear-gradient(180deg, rgba(91,225,255,.3), rgba(91,225,255,.08)) !important; box-shadow: inset 0 0 0 1px rgba(91,225,255,.6), 0 0 18px -6px rgba(91,225,255,.7) !important; color: var(--n-ink) !important; }
+html.studio #teamsView .wk-stage { margin: 18px 18px 0; padding: 30px 16px 22px; gap: 24px; border: 0 !important; border-radius: 30px !important; background: var(--n-glass) !important; box-shadow: var(--n-edge); }
+html.studio #teamsView .wk-ptt {
+  --cone: #5A5CE0; --cone-2: #2C2092; --cap: #7F83FF; --rim: rgba(91,225,255,.55);
+  width: min(236px, 62vw, 32vh); height: auto; aspect-ratio: 1; gap: 3px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,.3), transparent 17%),
+    radial-gradient(circle, var(--cap) 0, var(--cone) 25%, #17104F 30%, transparent 31%),
+    repeating-radial-gradient(circle, rgba(255,255,255,.05) 0 1px, transparent 1px 6px),
+    radial-gradient(circle, transparent 30%, #1A1260 31%, var(--cone-2) 44%, var(--cone) 55%, #120C40 56.5%, transparent 57%),
+    radial-gradient(circle, transparent 56%, #0A0820 57%, #2A2747 61%, #0B0920 66%, #07051A 67%),
+    #07051A;
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.3), inset 0 0 0 1.5px var(--rim), 0 0 0 7px rgba(255,255,255,.035), 0 30px 46px -14px rgba(0,0,0,.95), 0 0 60px -14px rgba(91,59,217,.9);
+  transition: box-shadow .12s, filter .12s;
+}
+html.studio #teamsView .wk-ptt span { font-size: 27px; font-weight: 750; letter-spacing: .02em !important; text-shadow: 0 1px 6px rgba(8,4,50,.8); }
+html.studio #teamsView .wk-ptt small { font-size: 13px; font-weight: 550; opacity: 1; text-shadow: 0 1px 5px rgba(8,4,50,.9); }
+html.studio #teamsView .wk-stage.tx .wk-ptt {
+  --cone: #E23BAE; --cone-2: #7A0F66; --cap: #FF7AD3; --rim: var(--t-hot);
+  transform: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,.3), transparent 17%),
+    radial-gradient(circle, var(--cap) 0, var(--cone) 25%, #43083A 30%, transparent 31%),
+    repeating-radial-gradient(circle, rgba(255,255,255,.07) 0 1px, transparent 1px 6px),
+    radial-gradient(circle, transparent 30%, #4A0A40 31%, var(--cone-2) 44%, var(--cone) 55%, #35062C 56.5%, transparent 57%),
+    radial-gradient(circle, transparent 56%, #1A0616 57%, #4A2745 61%, #1A0818 66%, #0E040C 67%),
+    #0E040C;
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.35), inset 0 0 0 2px var(--rim), 0 0 0 12px rgba(255,79,200,.14), 0 0 0 26px rgba(255,79,200,.07), 0 30px 46px -14px rgba(0,0,0,.95), 0 0 80px -6px rgba(255,79,200,.75) !important;
+}
+html.studio #teamsView .wk-scope { inset: 148px 0 auto; transform: translateY(-50%); }
+html.studio #teamsView .wk-scope i { background: rgba(91,225,255,.7) !important; }
+html.studio #teamsView .wk-stage.tx .wk-scope i { background: var(--t-hot) !important; }
+html.studio #teamsView .wk-state { font-size: 14px; line-height: 1.45; color: var(--n-ink-2); max-width: 280px; }
+html.studio #teamsView .wk-log { padding-top: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html.studio #teamsView .wk-stage.tx .wk-ptt { animation: t-sub .13s ease-in-out infinite alternate; }
+}
+@keyframes t-sub { from { transform: scale(.985); } to { transform: scale(1.012); } }
+
+/* scan: the whole viewfinder answers, readable without looking closely */
+html.studio #teamsView .sc-view { margin: 14px 18px; height: 250px; border: 0; border-radius: 30px !important; background: radial-gradient(120% 90% at 50% 40%, rgba(30,30,80,.6), rgba(5,4,18,.85)) !important; box-shadow: var(--n-edge); transition: background .15s; }
+html.studio #teamsView .sc-view .b { border-color: var(--n-cyan) !important; }
+html.studio #teamsView .sc-view .laser { background: linear-gradient(90deg, transparent, var(--n-cyan) 20%, #fff 50%, var(--n-cyan) 80%, transparent) !important; box-shadow: 0 0 18px 2px rgba(91,225,255,.45) !important; }
+html.studio #teamsView .sc-res { background: none !important; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.studio #teamsView .sc-res b { font-stretch: 70%; font-weight: 800; font-size: 46px; line-height: .95; text-transform: uppercase !important; }
+html.studio #teamsView .sc-res span { font-size: 15px; color: var(--n-ink); }
+html.studio #teamsView .sc-view:has(.sc-res:not(.idle)) .laser { display: none; }
+html.studio #teamsView .sc-view.r-ok { background: radial-gradient(90% 90% at 50% 45%, rgba(44,170,118,.62), rgba(6,40,30,.9)) !important; }
+html.studio #teamsView .sc-view.r-ok .b { border-color: var(--n-good) !important; }
+html.studio #teamsView .sc-view.r-ok .sc-res b { color: #D9FFEE; }
+html.studio #teamsView :is(.sc-view.r-used, .sc-view.r-bad, .sc-view.held) { background: radial-gradient(90% 90% at 50% 45%, rgba(196,30,146,.66), rgba(48,4,38,.92)) !important; }
+html.studio #teamsView :is(.sc-view.r-used, .sc-view.r-bad, .sc-view.held) .b { border-color: var(--t-hot) !important; }
+html.studio #teamsView :is(.sc-view.r-used, .sc-view.r-bad, .sc-view.held) .sc-res b { color: #FFE3F6; }
+html.studio #teamsView .t-row { padding: 0 18px; }
+html.studio #teamsView .t-row .btn { min-height: 58px; padding: 0 10px; }
+html.studio #teamsView .btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* crew list */
+html.studio #teamsView .t-roster { gap: 0; }
+html.studio #teamsView .t-roster li { padding: 11px 4px; border-bottom: 1px solid var(--n-line); }
+html.studio #teamsView .t-roster li:last-child { border-bottom: 0; }
+
+/* a ping takes over the phone */
+html.studio #teamsView .t-ping:not(.mini) { background: rgba(5,4,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.studio #teamsView .tp-card { gap: 12px; padding: 24px 22px 22px; border: 0 !important; border-radius: 30px !important; background: linear-gradient(118deg, rgba(255,255,255,.14), transparent 46%), linear-gradient(180deg, #221D52, #120F30) !important; box-shadow: var(--n-edge) !important; }
+html.studio #teamsView :is(.k-urgent, .k-capacity) .tp-card { background: linear-gradient(118deg, rgba(255,255,255,.14), transparent 46%), linear-gradient(180deg, #541046, #260720) !important; box-shadow: inset 0 0 0 1.5px var(--t-hot), var(--n-edge) !important; }
+html.studio #teamsView .tp-k { font: 600 14px/1.3 var(--font) !important; color: var(--n-cyan) !important; }
+html.studio #teamsView :is(.k-urgent, .k-capacity) .tp-k { color: var(--t-hot-ink) !important; }
+html.studio #teamsView .tp-card h2 { font-stretch: 70%; font-weight: 780; font-size: 40px; line-height: .95; letter-spacing: -.005em; }
+html.studio #teamsView .tp-b { font-size: 17px; line-height: 1.4; color: var(--n-ink); }
+html.studio #teamsView .tp-from { font-size: 13px; color: var(--n-ink-2); }
+html.studio #teamsView .tp-act { gap: 10px; }
+html.studio #teamsView .tp-act .btn { min-height: 56px; }
+html.studio #teamsView :is(.k-urgent, .k-capacity) .tp-act .btn.primary { background: var(--t-hot-lit) !important; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.4), 0 16px 30px -10px rgba(194,31,143,.8) !important; }
+html.studio #teamsView .tp-ring { box-shadow: inset 0 0 0 2px rgba(91,225,255,.6), inset 0 0 80px rgba(91,59,217,.5) !important; }
+html.studio #teamsView :is(.k-urgent, .k-capacity) .tp-ring { box-shadow: inset 0 0 0 3px var(--t-hot), inset 0 0 100px rgba(255,79,200,.5) !important; }
+html.studio #teamsView .t-ping.mini .tp-card { padding: 14px 16px; border-radius: 24px !important; }
+html.studio #teamsView .t-ping.mini .tp-card h2 { font-size: 24px; }
+html.studio #teamsView .t-ping.mini .tp-act .btn { min-height: 42px; padding: 0 18px; font-size: 14px; }
