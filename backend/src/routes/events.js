@@ -3,6 +3,7 @@ import { prisma } from '../db.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { requireFan } from '../middleware/auth.js';
 import { currentEvent } from '../services/door.js';
+import { feePerTicket } from '../services/fees.js';
 
 export const eventsRouter = Router();
 
@@ -125,8 +126,11 @@ function shapeEvent(e) {
       name: t.name,
       priceCents: t.priceCents,
       remaining: Math.max(0, t.capacity - t.soldCount),
-      salesOpen: t.salesOpen,
+      salesOpen: t.salesOpen && e.status !== 'cancelled',
+      feeEachCents: feePerTicket(t.priceCents, e),
     })),
-    lineup: e.lineup.map((l) => ({ time: l.startTime, artist: l.artist.name, genre: l.artist.genre })),
+    cancelledAt: e.cancelledAt || null,
+    cancelReason: e.status === 'cancelled' ? e.cancelReason || null : null,
+    lineup: e.lineup.map((l) => ({ time: l.startTime, artist: l.artist.name, artistId: l.artistId, genre: l.artist.genre, verified: l.artist.verified })),
   };
 }

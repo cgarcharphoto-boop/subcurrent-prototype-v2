@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { sign, requireOwner, requireFan } from '../middleware/auth.js';
 import { asyncRoute } from '../middleware/errors.js';
+import { touchFan } from '../services/crm.js';
 
 export const authRouter = Router();
 
@@ -24,6 +25,7 @@ authRouter.post(
     const fan = await prisma.fan.create({
       data: { email: body.email, passwordHash, name: body.name, phone: body.phone },
     });
+    await touchFan(fan.id, { source: 'app', sourceDetail: 'App sign-up' });
     const token = sign({ sub: fan.id, kind: 'fan' });
     res.status(201).json({ token, fan: { id: fan.id, name: fan.name, email: fan.email, handle: fan.handle } });
   })
@@ -57,6 +59,7 @@ authRouter.post(
       update: {},
       create: { email, name: 'Alex R.', handle: 'alex.demo', passwordHash: await bcrypt.hash(`demo-${Date.now()}`, 4) },
     });
+    await touchFan(fan.id, { source: 'app', sourceDetail: 'Demo account' });
     const token = sign({ sub: fan.id, kind: 'fan' });
     res.json({ token, fan: { id: fan.id, name: fan.name, email: fan.email, handle: fan.handle } });
   })

@@ -57,6 +57,9 @@ function shapePost(p, viewerFanId) {
     appKey: p.appKey,
     author: p.authorName,
     fromTeam: p.fromTeam,
+    artistId: p.artistId || null,
+    fromArtist: Boolean(p.artistId),
+    audience: p.audience || 'all',
     text: p.text,
     eventSlug: p.eventSlug,
     pinned: p.pinned,
@@ -74,7 +77,7 @@ function shapePost(p, viewerFanId) {
 
 // Never select image bytes for list views.
 const listSelect = (viewer) => ({
-  id: true, appKey: true, fanId: true, authorName: true, fromTeam: true, text: true, eventSlug: true, pinned: true,
+  id: true, appKey: true, fanId: true, authorName: true, fromTeam: true, text: true, eventSlug: true, pinned: true, artistId: true, audience: true,
   status: true, heldReason: true, createdAt: true, pollJson: true,
   imageData: false,
   ...postInclude(viewer),
@@ -103,9 +106,15 @@ feedRouter.get(
     const before = req.query.before ? new Date(String(req.query.before)) : null;
     const visibleOrMine = viewer ? { OR: [{ status: 'visible' }, { status: 'held', fanId: viewer }] } : { status: 'visible' };
     const timeFilter = before && !isNaN(before) ? { createdAt: { lt: before } } : {};
+    // Attended-only artist posts reach the fans who were scanned in at that show; the team sees all.
+    const isOwner = req.auth?.kind === 'owner';
+    const attended = viewer
+      ? (await prisma.ticket.findMany({ where: { fanId: viewer, checkedInAt: { not: null } }, select: { event: { select: { slug: true } } } })).map((t) => t.event.slug)
+      : [];
+    const reach = isOwner ? {} : { OR: [{ audience: 'all' }, { audience: 'attended', eventSlug: { in: attended } }] };
     const [pinned, posts] = await Promise.all([
-      before ? [] : prisma.post.findMany({ where: { status: 'visible', pinned: true }, orderBy: { createdAt: 'desc' }, select: listSelect(viewer) }),
-      prisma.post.findMany({ where: { ...visibleOrMine, ...timeFilter, pinned: false }, orderBy: { createdAt: 'desc' }, take: PAGE, select: listSelect(viewer) }),
+      before ? [] : prisma.post.findMany({ where: { status: 'visible', pinned: true, AND: [reach] }, orderBy: { createdAt: 'desc' }, select: listSelect(viewer) }),
+      prisma.post.findMany({ where: { AND: [visibleOrMine, reach], ...timeFilter, pinned: false }, orderBy: { createdAt: 'desc' }, take: PAGE, select: listSelect(viewer) }),
     ]);
     const all = await withImageFlags([...pinned, ...posts]);
     res.json({

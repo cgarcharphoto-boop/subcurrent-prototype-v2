@@ -39,13 +39,18 @@ export async function charge({ amountCents, currency = 'usd', description, idemp
 // ---- Stripe Checkout: the fan types their own card on Stripe's page ----
 // Order details ride in session metadata, so fulfillment needs nothing but
 // the session id (from the webhook or the fan's return to the app).
-export async function createCheckout({ orderId, fanId, eventId, tierId, tierName, eventTitle, unitCents, qty, holderName, successUrl, cancelUrl }) {
+export async function createCheckout({ orderId, fanId, eventId, tierId, tierName, eventTitle, unitCents, feeEachCents = 0, qty, holderName, email, smsOptIn, emailOptIn, successUrl, cancelUrl }) {
   const stripe = await getStripe();
+  const line_items = [{ quantity: qty, price_data: { currency: 'usd', unit_amount: unitCents, product_data: { name: `${eventTitle}: ${tierName}` } } }];
+  if (feeEachCents > 0) line_items.push({ quantity: qty, price_data: { currency: 'usd', unit_amount: feeEachCents, product_data: { name: 'Service fee' } } });
   return stripe.checkout.sessions.create(
     {
       mode: 'payment',
-      line_items: [{ quantity: qty, price_data: { currency: 'usd', unit_amount: unitCents, product_data: { name: `${eventTitle}: ${tierName}` } } }],
-      metadata: { orderId, fanId, eventId, tierId, qty: String(qty), holderName },
+      line_items,
+      // Phone and email feed the CRM; Stripe collects both on its own page.
+      phone_number_collection: { enabled: true },
+      ...(email ? { customer_email: email } : {}),
+      metadata: { orderId, fanId, eventId, tierId, qty: String(qty), holderName, smsOptIn: smsOptIn ? '1' : '', emailOptIn: emailOptIn ? '1' : '' },
       client_reference_id: orderId,
       success_url: successUrl,
       cancel_url: cancelUrl,
@@ -55,14 +60,43 @@ export async function createCheckout({ orderId, fanId, eventId, tierId, tierName
   );
 }
 
+// Stripe's actual fee on a payment, from its balance transaction. Null if it
+// can't be read (mock payments, or the charge hasn't settled).
+export async function processorFee(paymentIntentId) {
+  if (!paymentsLive || !paymentIntentId || !/^pi_/.test(paymentIntentId)) return null;
+  try {
+    const stripe = await getStripe();
+    const pi = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge.balance_transaction'] });
+    const bt = pi.latest_charge?.balance_transaction;
+    return bt && typeof bt === 'object' ? bt.fee : null;
+  } catch {
+    return null;
+  }
+}
+
+// What Stripe says happened to a payment, for reconciliation.
+export async function paymentStatus(paymentIntentId) {
+  if (!paymentsLive || !paymentIntentId || !/^pi_/.test(paymentIntentId)) return null;
+  const stripe = await getStripe();
+  const pi = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] });
+  const ch = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null;
+  return { status: pi.status, amountReceived: pi.amount_received, refunded: ch ? ch.amount_refunded : 0 };
+}
+
 export async function getCheckout(sessionId) {
   const stripe = await getStripe();
   return stripe.checkout.sessions.retrieve(sessionId);
 }
 
-export async function refund(paymentIntentId) {
+// amountCents omitted refunds the whole payment. Mock and cash payments have
+// nothing to send back through Stripe, so they report mock.
+export async function refund(paymentIntentId, amountCents, idempotencyKey) {
+  if (!paymentsLive || !paymentIntentId || !/^pi_/.test(paymentIntentId)) return { mock: true, id: `mock_refund_${Date.now()}` };
   const stripe = await getStripe();
-  return stripe.refunds.create({ payment_intent: paymentIntentId });
+  return stripe.refunds.create(
+    { payment_intent: paymentIntentId, ...(amountCents ? { amount: amountCents } : {}) },
+    idempotencyKey ? { idempotencyKey } : undefined
+  );
 }
 
 // Returns the verified event, or throws if the signature doesn't match.

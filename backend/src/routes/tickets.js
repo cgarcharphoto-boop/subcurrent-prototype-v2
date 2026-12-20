@@ -4,7 +4,9 @@ import { prisma } from '../db.js';
 import { requireFan } from '../middleware/auth.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { newQrSecret, currentCode } from '../services/tickets.js';
-import { charge, paymentsLive, createCheckout, getCheckout, refund } from '../services/payments.js';
+import { charge, paymentsLive, createCheckout, getCheckout, refund, processorFee } from '../services/payments.js';
+import { quote } from '../services/fees.js';
+import { touchFan, normPhone, normEmail } from '../services/crm.js';
 import { env } from '../env.js';
 import { notifyFan } from '../services/push.js';
 
@@ -22,7 +24,8 @@ ticketsRouter.get(
     res.json(
       tickets.map((t) => ({
         id: t.id,
-        event: { title: t.event.title, startAt: t.event.startAt, slug: t.event.slug },
+        event: { title: t.event.title, startAt: t.event.startAt, slug: t.event.slug, status: t.event.status },
+        voidedAt: t.voidedAt,
         tierName: t.tierName,
         holderName: t.holderName,
         source: t.source,
@@ -50,7 +53,28 @@ const purchaseSchema = z.object({
   tierId: z.string(),
   qty: z.number().int().min(1).max(8),
   holderName: z.string().min(1).max(80),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().max(120).optional(),
+  smsOptIn: z.boolean().optional(),
+  emailOptIn: z.boolean().optional(),
 });
+
+// What the fan pays: face value plus the service fee, before they commit.
+ticketsRouter.get(
+  '/quote',
+  asyncRoute(async (req, res) => {
+    const qty = Math.min(8, Math.max(1, Number(req.query.qty) || 1));
+    const tier = await prisma.tier.findUnique({ where: { id: String(req.query.tierId || '') }, include: { event: true } });
+    if (!tier) throw httpError(404, 'Tier not found');
+    res.json({ tierId: tier.id, qty, ...quote(tier.priceCents, qty, tier.event) });
+  })
+);
+
+function sellable(tier, qty) {
+  if (tier.event && ['cancelled', 'draft'].includes(tier.event.status)) throw httpError(409, tier.event.status === 'cancelled' ? 'This show was cancelled' : 'This show isn’t on sale');
+  if (!tier.salesOpen) throw httpError(409, 'Sales are closed for this tier');
+  if (tier.soldCount + qty > tier.capacity) throw httpError(409, 'Not enough tickets left');
+}
 
 ticketsRouter.post(
   '/purchase',
@@ -59,13 +83,19 @@ ticketsRouter.post(
     const body = purchaseSchema.parse(req.body);
 
     const result = await prisma.$transaction(async (tx) => {
-      const tier = await tx.tier.findUnique({ where: { id: body.tierId } });
+      const tier = await tx.tier.findUnique({ where: { id: body.tierId }, include: { event: true } });
       if (!tier || tier.eventId !== body.eventId) throw httpError(404, 'Tier not found for this event');
+      if (tier.event.status === 'cancelled') throw httpError(409, 'This show was cancelled');
       if (!tier.salesOpen) throw httpError(409, 'Sales are closed for this tier');
       if (tier.soldCount + body.qty > tier.capacity) throw httpError(409, 'Not enough tickets left');
+      const q = quote(tier.priceCents, body.qty, tier.event);
 
       const order = await tx.order.create({
-        data: { fanId: req.auth.sub, totalCents: tier.priceCents * body.qty, status: 'pending' },
+        data: {
+          fanId: req.auth.sub, totalCents: q.totalCents, subtotalCents: q.subtotalCents, feeCents: q.feeCents, status: 'pending',
+          eventId: tier.eventId, tierId: tier.id, qty: body.qty, buyerName: body.holderName,
+          buyerEmail: normEmail(body.email), buyerPhone: normPhone(body.phone), method: 'card',
+        },
       });
 
       const payment = await charge({
@@ -96,12 +126,17 @@ ticketsRouter.post(
         )
       );
 
-      return { order, tickets, mockPayment: payment.mock };
+      return { order, tickets, mockPayment: payment.mock, quote: q, ref: payment.ref };
     });
+    await touchFan(req.auth.sub, { email: body.email, phone: body.phone, smsOptIn: body.smsOptIn, emailOptIn: body.emailOptIn, source: 'checkout' });
+    const fee = await processorFee(result.ref);
+    if (fee != null) await prisma.order.update({ where: { id: result.order.id }, data: { processorFeeCents: fee } });
 
     res.status(201).json({
       orderId: result.order.id,
       mockPayment: result.mockPayment,
+      totalCents: result.quote.totalCents,
+      feeCents: result.quote.feeCents,
       tickets: result.tickets.map((t) => ({ id: t.id, tierName: t.tierName })),
     });
   })
@@ -129,18 +164,27 @@ ticketsRouter.post(
     const body = purchaseSchema.parse(req.body);
     const tier = await prisma.tier.findUnique({ where: { id: body.tierId }, include: { event: true } });
     if (!tier || tier.eventId !== body.eventId) throw httpError(404, 'Tier not found for this event');
-    if (!tier.salesOpen) throw httpError(409, 'Sales are closed for this tier');
-    if (tier.soldCount + body.qty > tier.capacity) throw httpError(409, 'Not enough tickets left');
-    const order = await prisma.order.create({ data: { fanId: req.auth.sub, totalCents: tier.priceCents * body.qty, status: 'pending' } });
+    sellable(tier, body.qty);
+    const q = quote(tier.priceCents, body.qty, tier.event);
+    const fan = await prisma.fan.findUnique({ where: { id: req.auth.sub }, select: { email: true } });
+    const order = await prisma.order.create({
+      data: {
+        fanId: req.auth.sub, totalCents: q.totalCents, subtotalCents: q.subtotalCents, feeCents: q.feeCents, status: 'pending',
+        eventId: tier.eventId, tierId: tier.id, qty: body.qty, buyerName: body.holderName, method: 'card',
+        buyerEmail: normEmail(body.email), buyerPhone: normPhone(body.phone),
+      },
+    });
     const base = appOrigin(req);
     const session = await createCheckout({
       orderId: order.id, fanId: req.auth.sub, eventId: tier.eventId, tierId: tier.id, tierName: tier.name, eventTitle: tier.event.title,
-      unitCents: tier.priceCents, qty: body.qty, holderName: body.holderName,
+      unitCents: tier.priceCents, feeEachCents: q.feeEachCents, qty: body.qty, holderName: body.holderName,
+      email: normEmail(body.email) || (fan?.email?.endsWith('@subcurrent.app') ? undefined : fan?.email),
+      smsOptIn: body.smsOptIn, emailOptIn: body.emailOptIn,
       successUrl: `${base}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${base}/?checkout=cancel`,
     });
     await prisma.order.update({ where: { id: order.id }, data: { paymentRef: session.id } });
-    res.status(201).json({ orderId: order.id, url: session.url, sessionId: session.id });
+    res.status(201).json({ orderId: order.id, url: session.url, sessionId: session.id, totalCents: q.totalCents, feeCents: q.feeCents });
   })
 );
 
@@ -153,11 +197,16 @@ export async function fulfillCheckout(session) {
   if (session.payment_status !== 'paid') return { status: session.status === 'expired' ? 'expired' : 'unpaid', orderId: m.orderId };
   const qty = Number(m.qty);
   const out = await prisma.$transaction(async (tx) => {
-    const won = await tx.order.updateMany({ where: { id: m.orderId, status: 'pending' }, data: { status: 'paid', paymentRef: session.payment_intent } });
+    const buyer = session.customer_details || {};
+    const won = await tx.order.updateMany({
+      where: { id: m.orderId, status: 'pending' },
+      data: { status: 'paid', paymentRef: session.payment_intent, ...(buyer.email ? { buyerEmail: normEmail(buyer.email) } : {}), ...(buyer.phone ? { buyerPhone: normPhone(buyer.phone) } : {}) },
+    });
     if (won.count === 0) return { already: true };
     const tier = await tx.tier.findUnique({ where: { id: m.tierId } });
     if (!tier || tier.soldCount + qty > tier.capacity) {
-      await tx.order.update({ where: { id: m.orderId }, data: { status: 'refunded' } });
+      const o = await tx.order.findUnique({ where: { id: m.orderId } });
+      await tx.order.update({ where: { id: m.orderId }, data: { status: 'refunded', refundedCents: o.totalCents, refundedAt: new Date(), refundReason: 'Sold out before payment finished' } });
       return { soldOut: true };
     }
     await tx.tier.update({ where: { id: tier.id }, data: { soldCount: { increment: qty } } });
@@ -169,6 +218,12 @@ export async function fulfillCheckout(session) {
   if (out.soldOut) {
     await refund(session.payment_intent).catch(() => {});
     return { status: 'refunded', orderId: m.orderId };
+  }
+  if (out.issued) {
+    const buyer = session.customer_details || {};
+    await touchFan(m.fanId, { email: buyer.email, phone: buyer.phone, smsOptIn: m.smsOptIn === '1', emailOptIn: m.emailOptIn === '1', source: 'checkout' });
+    const fee = await processorFee(session.payment_intent);
+    if (fee != null) await prisma.order.update({ where: { id: m.orderId }, data: { processorFeeCents: fee } });
   }
   const order = await prisma.order.findUnique({ where: { id: m.orderId }, include: { tickets: true } });
   return { status: order.status, orderId: order.id, tickets: order.tickets.map((t) => ({ id: t.id, tierName: t.tierName })) };
@@ -197,6 +252,7 @@ ticketsRouter.post(
     const t = await prisma.ticket.findUnique({ where: { id: req.params.id } });
     if (!t || t.fanId !== req.auth.sub) throw httpError(404, 'Ticket not found');
     if (t.checkedInAt) throw httpError(409, 'This ticket was already scanned at the door');
+    if (t.voidedAt) throw httpError(409, 'This ticket was refunded');
     const to = await prisma.fan.findUnique({ where: { handle: handle.replace(/^@/, '').toLowerCase() } });
     if (!to) throw httpError(404, 'No fan with that @handle');
     if (to.id === t.fanId) throw httpError(400, 'That is your own account');

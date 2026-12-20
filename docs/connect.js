@@ -480,10 +480,17 @@
   }
   function stopCodes() { if (codeTimer) clearInterval(codeTimer); codeTimer = null; }
 
-  function buy(slug, tierId, qty, source) {
+  // The show page's phone and opt-ins, kept for next time.
+  function readLoop() {
+    var ph = $('#scx-phone'), sm = $('#scx-sms'), em = $('#scx-email');
+    if (!ph) return;
+    stayInLoop = { phone: ph.value.trim(), sms: sm ? sm.checked : false, email: em ? em.checked : false };
+    save('loop', stayInLoop);
+  }
+  function buy(slug, tierId, qty, source, contact) {
     return ensureFan().then(function (f) {
       return getEvent(slug).then(function (ev) {
-        var order = { eventId: ev.id, tierId: tierId, qty: qty, holderName: fan.name || f.name };
+        var order = Object.assign({ eventId: ev.id, tierId: tierId, qty: qty, holderName: fan.name || f.name }, contact || {});
         // Card payments on: hand off to Stripe's checkout page. The return
         // trip lands on finishCheckout() below.
         if (health.integrations.checkout) {
@@ -493,7 +500,7 @@
         return fanApi('/tickets/purchase', { method: 'POST', body: order })
           .then(function (r) {
             delete eventCache[slug];
-            toast('Real ' + (qty > 1 ? qty + ' tickets' : 'ticket') + ' issued' + (r.mockPayment ? ' (test payment)' : '') + '. Open Live to see the door code.');
+            toast('Real ' + (qty > 1 ? qty + ' tickets' : 'ticket') + ' issued' + (r.totalCents != null ? ', ' + money(r.totalCents) + ' with fees' : '') + (r.mockPayment ? ' (test payment)' : '') + '. Open Live to see the door code.');
             if (source !== 'app') render();
             return r;
           });
@@ -2348,6 +2355,7 @@
   // portal come from /events: they lead the rail, "Coming up" and the top card,
   // and open a real show page with the flyer, lineup and checkout.
   var liveShows = null, liveShowsAt = 0, showOpen = null, showPick = { tier: null, qty: 1 };
+  var stayInLoop = load('loop') || { phone: '', sms: true, email: true };
   function upcomingShows() {
     if (liveShows && Date.now() - liveShowsAt < 60000) return Promise.resolve(liveShows);
     return api('/events').then(function (list) {
@@ -2437,25 +2445,35 @@
     var where = e.venueAddr ? ['<b>' + esc(e.venueName || 'The venue') + '</b>', esc(e.venueAddr)]
       : e.revealMode === 'timed' && e.dropAt ? ['<b>Secret spot</b>', 'Location drops ' + esc(mtz(e.dropAt, { weekday: 'short', month: 'short', day: 'numeric' }) + ' at ' + clock(e.dropAt)) + ', to ticket holders']
       : ['<b>Secret spot</b>', 'You get the location after checkout'];
-    var total = pick ? money(pick.priceCents * showPick.qty).replace('.00', '') : '';
+    var feeEach = pick ? pick.feeEachCents || 0 : 0;
+    var total = pick ? money((pick.priceCents + feeEach) * showPick.qty).replace('.00', '') : '';
+    var cancelled = e.status === 'cancelled';
     body.innerHTML = '<div id="scx-show">' +
       '<div class="topbar"><button class="icon-btn" data-scx-back aria-label="Back to Afters">' + ICON.back + '</button><span class="topbar-t">' + esc(e.title) + '</span></div>' +
+      (cancelled ? '<div class="scx-cancel" role="status"><b>This show is cancelled.</b><span>' + esc(e.cancelReason || 'Sorry, it can\u2019t go ahead.') + ' Every ticket was refunded in full to the card that paid.</span></div>' : '') +
       (img ? '<div class="flyer flyer-art scx-flyer" role="img" aria-label="' + esc(e.title) + ' flyer"><img alt="" src="' + esc(img) + '"></div>'
            : '<div class="flyer scx-flyer scx-gen">' + genArt(e.title) + '</div>') +
       '<div class="info"><div class="info-row">' + ICON.cal + '<div><b>' + esc(showNight(e)) + '</b><span>Doors ' + esc(clock(e.doorsAt)) + '</span></div></div>' +
       '<div class="info-row">' + ICON.pin + '<div>' + where[0] + '<span>' + where[1] + '</span></div></div>' +
       (e.ageLimit ? '<div class="info-row">' + ICON.id + '<div><b>' + esc(e.ageLimit) + '</b><span>ID checked at the door</span></div></div>' : '') + '</div>' +
       (e.lineup.length ? '<div class="blockx t3"><h3>Lineup</h3>' + e.lineup.map(function (l, i) {
-        return '<div class="set"><span class="num">' + (i + 1) + '</span><b>' + esc(l.artist) + '</b><span class="chip">' + (i ? 'Support' : 'Headliner') + '</span></div>';
+        return '<button class="set scx-set" data-scx-artist="' + esc(l.artistId || '') + '"><span class="num">' + (i + 1) + '</span><b>' + esc(l.artist) + (l.verified ? ' <span class="scx-tick" title="Verified artist" aria-label="Verified artist">\u2713</span>' : '') + '</b><span class="chip">' + (i ? 'Support' : 'Headliner') + '</span></button>';
       }).join('') + '</div>' : '') +
       (e.genres ? '<p class="small muted scx-genres">' + esc(e.genres) + '</p>' : '') +
       '<div class="blockx t3"><h3>Tickets</h3><div role="radiogroup" aria-label="Ticket type">' + tiers.map(function (t) {
         var open = t.salesOpen && t.remaining > 0;
         return '<button class="tier t3" role="radio" data-scx-tier="' + esc(t.id) + '" aria-checked="' + (t.id === showPick.tier) + '"' + (open ? '' : ' aria-disabled="true"') + '><span><span class="t-name">' + esc(t.name) + '</span><br><span class="t-sub">' + (open ? t.remaining + ' left' : 'Sold out') + '</span></span><span class="t-price num">' + esc(money(t.priceCents).replace('.00', '')) + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="qty"><span class="strong">Quantity</span><div class="stepper"><button data-scx-qty="-1" aria-label="One fewer">\u2212</button><b class="num" aria-live="polite">' + showPick.qty + '</b><button data-scx-qty="1" aria-label="One more">+</button></div></div></div>' +
+      '<div class="qty"><span class="strong">Quantity</span><div class="stepper"><button data-scx-qty="-1" aria-label="One fewer">\u2212</button><b class="num" aria-live="polite">' + showPick.qty + '</b><button data-scx-qty="1" aria-label="One more">+</button></div></div>' +
+      (pick && !cancelled ? '<p class="small muted scx-fee">' + esc(money(pick.priceCents).replace('.00', '')) + ' ticket + ' + esc(money(feeEach)) + ' service fee each. What you see is what you pay.</p>' +
+        '<div class="scx-loop"><p class="strong">Stay in the loop</p>' +
+        '<input class="input" id="scx-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone, for show-day texts (optional)" value="' + esc(stayInLoop.phone) + '">' +
+        '<label class="scx-check"><input type="checkbox" id="scx-sms"' + (stayInLoop.sms ? ' checked' : '') + '> Text me about lineups and location drops</label>' +
+        '<label class="scx-check"><input type="checkbox" id="scx-email"' + (stayInLoop.email ? ' checked' : '') + '> Email me about new shows</label></div>' : '') + '</div>' +
+      '<div id="scx-extra"></div>' +
       (owner ? '<div class="scx-owner"><p class="small muted">You\u2019re signed in as owner.</p><button class="btn ghost sm" data-scx-down="' + esc(e.id) + '">Take it down</button></div>' : '') +
-      '<div class="cta-bar"><button class="btn primary block t3" data-scx-buy' + (pick ? '' : ' disabled') + '>' + (pick ? 'Get tickets <span class="num">' + esc(total) + '</span>' : 'Sold out') + '</button></div></div>';
+      '<div class="cta-bar"><button class="btn primary block t3" data-scx-buy' + (pick && !cancelled ? '' : ' disabled') + '>' + (cancelled ? 'Cancelled' : pick ? 'Get tickets <span class="num">' + esc(total) + '</span>' : 'Sold out') + '</button></div></div>';
+    if (window.SCXF) window.SCXF.showExtra(e, body.querySelector('#scx-extra'));
   }
   function closeShow() {
     showOpen = null;
@@ -2480,7 +2498,7 @@
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    var t = e.target.closest('[data-scx-show], [data-scx-back], [data-scx-tier], [data-scx-qty], [data-scx-buy], [data-scx-down]');
+    var t = e.target.closest('[data-scx-show], [data-scx-back], [data-scx-tier], [data-scx-qty], [data-scx-buy], [data-scx-down], [data-scx-artist]');
     if (!t) {
       // Any of the app's own buttons leaves the show page.
       if (showOpen && e.target.closest('#app [data-act]')) showOpen = null;
@@ -2490,6 +2508,8 @@
     if (t.hasAttribute('data-scx-show')) return openShow(t.getAttribute('data-scx-show'));
     if (t.hasAttribute('data-scx-back')) return closeShow();
     if (t.hasAttribute('data-scx-down')) return unpublish(t.getAttribute('data-scx-down'), t, function () { closeShow(); });
+    if (t.hasAttribute('data-scx-artist')) return window.SCXF && t.getAttribute('data-scx-artist') && window.SCXF.openArtist(t.getAttribute('data-scx-artist'));
+    readLoop();
     var ev = (liveShows || []).filter(function (x) { return x.slug === showOpen; })[0] || eventCache[showOpen];
     if (!ev) return;
     if (t.hasAttribute('data-scx-tier')) {
@@ -2503,7 +2523,7 @@
       if (!health) return toast('Ticketing is offline right now. Try again in a minute.', true);
       t.disabled = true;
       eventCache[ev.slug] = ev;
-      buy(ev.slug, showPick.tier, showPick.qty, 'app').then(function () { t.disabled = false; liveShows = null; });
+      buy(ev.slug, showPick.tier, showPick.qty, 'app', { phone: stayInLoop.phone || undefined, smsOptIn: stayInLoop.sms, emailOptIn: stayInLoop.email }).then(function () { t.disabled = false; liveShows = null; });
     }
   }, true);
 
@@ -2517,6 +2537,19 @@
       health = h;
       mount();
       watchAfters();
+      // The owner portal's live pages and the fan-artist features live in scx.js.
+      window.SCX = {
+        API_BASE: API_BASE, api: api, fanApi: fanApi, ownerApi: ownerApi, ensureFan: ensureFan,
+        owner: function () { return owner; }, fan: function () { return fan; }, health: function () { return health; },
+        setOwner: function (o) { owner = o; save('owner', o); render(); },
+        esc: esc, money: money, toast: toast, openShow: openShow, closeShow: closeShow,
+        mtz: mtz, clock: clock, showNight: showNight, flyerSrc: flyerSrc,
+        dropShowCache: function () { liveShows = null; eventCache = {}; },
+        showOpen: function () { return showOpen; }, leaveShow: function () { showOpen = null; },
+      };
+      var scx = document.createElement('script');
+      scx.src = 'scx.js?v=1';
+      document.head.appendChild(scx);
       var syncQueued = false;
       new MutationObserver(function () {
         syncSheetInventory();

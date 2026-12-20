@@ -16,6 +16,11 @@ import { messagesRouter, inboxRouter } from './routes/messages.js';
 import { crewRouter, crewAdminRouter } from './routes/crew.js';
 import { booksRouter } from './routes/books.js';
 import { followsRouter } from './routes/follows.js';
+import { ticketingRouter } from './routes/ticketing.js';
+import { reconcileRouter, cronRouter } from './routes/reconcile.js';
+import { crmRouter } from './routes/crm.js';
+import { artistsRouter, artistAuthRouter, artistAdminRouter } from './routes/artists.js';
+import { emailLive } from './services/email.js';
 import { socialLive } from './services/social.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { paymentsLive } from './services/payments.js';
@@ -63,7 +68,7 @@ app.use(['/auth/fan/login', '/auth/fan/signup', '/auth/fan/demo', '/auth/owner/l
 app.get('/health', (req, res) =>
   res.json({
     ok: true,
-    integrations: { payments: paymentsLive, checkout: paymentsLive && Boolean(env.stripeWebhookSecret), sms: smsLive, flyerAi: flyerAiLive, push: pushConfigured, crew: true, ...Object.fromEntries(Object.entries(socialLive).map(([k, v]) => ['social_' + k, v])) },
+    integrations: { payments: paymentsLive, checkout: paymentsLive && Boolean(env.stripeWebhookSecret), sms: smsLive, email: emailLive, cron: Boolean(process.env.CRON_SECRET), flyerAi: flyerAiLive, push: pushConfigured, crew: true, ...Object.fromEntries(Object.entries(socialLive).map(([k, v]) => ['social_' + k, v])) },
   })
 );
 
@@ -81,6 +86,13 @@ app.use('/crew', crewRouter);
 app.use('/owner/crew', crewAdminRouter);
 app.use('/owner/books', booksRouter);
 app.use('/follows', followsRouter);
+app.use('/owner/shows', ticketingRouter);
+app.use('/owner/reconcile', reconcileRouter);
+app.use('/owner/crm', crmRouter);
+app.use('/owner/artists', artistAdminRouter);
+app.use('/artist', artistAuthRouter);
+app.use('/artists', artistsRouter);
+app.use('/cron', cronRouter);
 
 app.use(notFound);
 app.use(errorHandler);

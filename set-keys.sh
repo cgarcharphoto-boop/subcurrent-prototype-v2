@@ -64,6 +64,13 @@ ask TWILIO_ACCOUNT_SID "AC..."
 ask TWILIO_AUTH_TOKEN "auth token"
 ask TWILIO_FROM_NUMBER "+1..."
 
+echo "== Email for the CRM: Resend (resend.com > API keys; EMAIL_FROM must be on a domain you verified there)"
+ask RESEND_API_KEY "re_..."
+ask EMAIL_FROM "Subcurrent <hello@yourdomain.com>"
+
+echo "== Nightly show reconciliation (any long random string; Vercel Cron sends it)"
+ask CRON_SECRET "e.g. the output of: openssl rand -hex 24"
+
 echo "== Broadcast to Facebook / Instagram (Meta Graph API; Page access token)"
 ask META_PAGE_ID "numeric Page ID"
 ask META_PAGE_TOKEN "long-lived Page token"

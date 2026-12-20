@@ -55,6 +55,9 @@ model Artist {
   genre         String?
   soundcloudUrl String?
   slots         LineupSlot[]
+  bio           String?
+  accessCode    String?      @unique // the artist signs in with this code; the owner issues and rotates it
+  verified      Boolean      @default(false)
 }
 
 model Event {
@@ -77,6 +80,16 @@ model Event {
   ageLimit      String? // as printed on the flyer, e.g. "21+"
   genres        String?
   flyerImage    String? // JPEG/PNG/WebP data URL from the owner's upload, served by GET /events/:slug/flyer
+  // Venue deal: a flat rent plus a share of ticket sales (face value, before fan fees).
+  venueFeeCents Int            @default(0)
+  venueFeePct   Int            @default(0) // whole percent of ticket face gross
+  // Fan-paid service fee per ticket: basis points of face value plus a flat amount.
+  fanFeeBps     Int            @default(800)
+  fanFeeCents   Int            @default(100)
+  cancelledAt   DateTime?
+  cancelReason  String?
+  reconciledAt  DateTime? // signed off after reconciliation
+  reconciledBy  String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   tiers         Tier[]
@@ -111,16 +124,31 @@ model Tier {
 }
 
 model Order {
-  id         String   @id @default(cuid())
-  fan        Fan      @relation(fields: [fanId], references: [id])
-  fanId      String
-  totalCents Int
-  status     String   @default("pending") // pending | paid | refunded | failed
-  paymentRef String? // Stripe PaymentIntent id once real payments are wired in
-  createdAt  DateTime @default(now())
-  tickets    Ticket[]
+  id                String    @id @default(cuid())
+  fan               Fan?      @relation(fields: [fanId], references: [id])
+  fanId             String? // null for a box-office sale to someone without the app
+  totalCents        Int
+  status            String    @default("pending") // pending | paid | refunded | failed
+  paymentRef        String? // Stripe PaymentIntent id once real payments are wired in
+  createdAt         DateTime  @default(now())
+  tickets           Ticket[]
+  eventId           String?
+  tierId            String?
+  qty               Int       @default(0)
+  subtotalCents     Int       @default(0) // face value
+  feeCents          Int       @default(0) // fan-paid service fee, kept by Subcurrent
+  processorFeeCents Int? // Stripe's fee from the balance transaction; null = not known yet
+  refundedCents     Int       @default(0)
+  refundedAt        DateTime?
+  refundReason      String?
+  source            String    @default("app") // app | box_office | comp
+  method            String? // card | cash, for box-office sales
+  buyerName         String?
+  buyerEmail        String?
+  buyerPhone        String?
 
   @@index([fanId])
+  @@index([eventId])
 }
 
 model Ticket {
@@ -136,6 +164,7 @@ model Ticket {
   qrSecret    String // per-ticket secret seed for the rotating TOTP-style code
   source      String    @default("native") // "native" | "multipass"
   checkedInAt DateTime?
+  voidedAt    DateTime? // refunded or the show was cancelled; no longer scans
   createdAt   DateTime  @default(now())
   scans       ScanLog[]
 
@@ -196,6 +225,8 @@ model Post {
   heldReason  String?
   appKey      String?    @unique // id of the matching post in the front-end prototype
   imageData   String? // data URL (jpeg/png/webp), size-capped by the API
+  artistId    String? // written by a verified artist
+  audience    String     @default("all") // all | attended (only fans who were at eventSlug)
   pollJson    String? // JSON array of option labels
   reportCount Int        @default(0)
   createdAt   DateTime   @default(now())
@@ -483,4 +514,124 @@ model Follow {
 
   @@id([fanId, target])
   @@index([target])
+}
+
+// ---- CRM: every person who bought, signed up, or was imported ----
+// Filled automatically from app sign-ups, checkout, box office and partner
+// imports. Totals are recomputed from orders and tickets whenever they change.
+model Contact {
+  id             String        @id @default(cuid())
+  fanId          String?       @unique
+  email          String?       @unique
+  phone          String? // E.164
+  name           String?
+  source         String        @default("app") // app | checkout | box_office | import | manual
+  sourceDetail   String?
+  tags           String        @default("[]") // JSON array
+  status         String        @default("active") // active | do_not_contact
+  emailOptIn     Boolean       @default(false)
+  smsOptIn       Boolean       @default(false)
+  ordersCount    Int           @default(0)
+  ticketsCount   Int           @default(0)
+  spendCents     Int           @default(0)
+  showsAttended  Int           @default(0)
+  favoriteArtist String?
+  assignedTo     String?
+  firstSeenAt    DateTime      @default(now())
+  lastOrderAt    DateTime?
+  lastSeenAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  activities     CrmActivity[]
+
+  @@index([phone])
+  @@index([lastSeenAt])
+}
+
+model CrmActivity {
+  id        String    @id @default(cuid())
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId String
+  kind      String // note | task | call | sms | email | push | purchase | refund | checkin | signup | import
+  text      String
+  dueAt     DateTime?
+  doneAt    DateTime?
+  byName    String
+  createdAt DateTime  @default(now())
+
+  @@index([contactId, createdAt])
+  @@index([kind, doneAt])
+}
+
+// ---- Reconciliation snapshots: each run of the show checks ----
+model Reconciliation {
+  id         String   @id @default(cuid())
+  eventId    String
+  status     String // balanced | needs_review
+  issuesJson String
+  totalsJson String
+  fixedJson  String   @default("[]") // safe fixes applied on this run
+  auto       Boolean  @default(false)
+  byName     String
+  createdAt  DateTime @default(now())
+
+  @@index([eventId, createdAt])
+}
+
+// ---- Track ID: fans ask "what was that track?", the artist answers ----
+// Requests close together in time are one moment; the answer goes to everyone who asked.
+model TrackIdRequest {
+  id        String   @id @default(cuid())
+  eventSlug String
+  fanId     String
+  fanName   String
+  heardAt   DateTime @default(now())
+  note      String?
+  artistId  String? // who was on at heardAt, from the set times
+  answerId  String?
+  createdAt DateTime @default(now())
+
+  @@index([eventSlug, heardAt])
+  @@index([fanId])
+}
+
+model TrackIdAnswer {
+  id         String   @id @default(cuid())
+  eventSlug  String
+  artistId   String?
+  playedAt   DateTime
+  title      String
+  byArtist   String // the track's artist
+  link       String?
+  answeredBy String
+  fromArtist Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([eventSlug, playedAt])
+}
+
+// ---- Ask the artist: fan questions, upvoted, answered in public ----
+model ArtistQuestion {
+  id         String         @id @default(cuid())
+  artistId   String
+  fanId      String
+  fanName    String
+  text       String
+  votes      Int            @default(0)
+  answer     String?
+  answeredAt DateTime?
+  hidden     Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+  upvotes    QuestionVote[]
+
+  @@index([artistId, createdAt])
+}
+
+model QuestionVote {
+  question   ArtistQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId String
+  fanId      String
+  createdAt  DateTime       @default(now())
+
+  @@id([questionId, fanId])
 }

@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { venueFee, estimateProcessing } from './fees.js';
 
 // Worked minutes on a shift, net of breaks (an open break counts up to now).
 export function shiftMinutes(s, now = new Date()) {
@@ -15,9 +16,11 @@ export function shiftCost(s, member) {
   return member.rateCents; // night or flat: one rate per shift worked
 }
 
-// Profit and loss from real rows: ticket sales by tier, logged purchases and
-// bills, and crew hours at roster rates. With an event slug it covers that
-// show only; without one it covers everything on the books.
+// Profit and loss from real rows: ticket sales by tier, the fan service fees
+// Subcurrent keeps, the venue's fee (flat rent plus its share of ticket face
+// value), card processing, logged purchases and bills, and crew hours at
+// roster rates. With an event slug it covers that show only; without one it
+// covers everything on the books.
 export async function profitAndLoss(eventSlug) {
   const eventWhere = eventSlug ? { slug: eventSlug } : {};
   const [events, expenses, shifts, roster] = await Promise.all([
@@ -27,15 +30,46 @@ export async function profitAndLoss(eventSlug) {
     prisma.teamMember.findMany({ where: { active: true } }),
   ]);
   const byName = new Map(roster.map((m) => [m.name.trim().toLowerCase(), m]));
+  const orders = events.length
+    ? await prisma.order.findMany({ where: { eventId: { in: events.map((e) => e.id) }, status: { in: ['paid', 'refunded'] } } })
+    : [];
 
   const tickets = {};
-  let gross = 0;
+  let face = 0;
   let sold = 0;
+  const venue = { flat: 0, share: 0, total: 0, byShow: {} };
   for (const e of events) {
+    let showFace = 0;
     for (const t of e.tiers) {
       tickets[t.name] = (tickets[t.name] || 0) + t.soldCount * t.priceCents;
-      gross += t.soldCount * t.priceCents;
+      showFace += t.soldCount * t.priceCents;
       sold += t.soldCount;
+    }
+    face += showFace;
+    // A cancelled show owes the venue nothing here; log a cancellation fee as an expense if there is one.
+    const v = e.status === 'cancelled' ? { flat: 0, pct: 0, share: 0, total: 0 } : venueFee(e, showFace);
+    venue.flat += v.flat;
+    venue.share += v.share;
+    venue.total += v.total;
+    if (eventSlug) Object.assign(venue, { flatCents: e.venueFeeCents, pct: e.venueFeePct });
+    venue.byShow[e.slug] = v.total;
+  }
+
+  // Fees the fan paid and kept them (a face-only refund keeps the fee).
+  let fees = 0;
+  let refunds = 0;
+  let processing = 0;
+  let processingEstimated = 0;
+  for (const o of orders) {
+    const feeRefunded = Math.max(0, o.refundedCents - o.subtotalCents);
+    fees += Math.max(0, o.feeCents - feeRefunded);
+    refunds += o.refundedCents;
+    if (o.method === 'cash' || !o.totalCents) continue;
+    // Stripe keeps its fee on a refund, so it stays a cost either way.
+    if (o.processorFeeCents != null) processing += o.processorFeeCents;
+    else {
+      processing += estimateProcessing(o.totalCents);
+      processingEstimated += 1;
     }
   }
 
@@ -56,12 +90,15 @@ export async function profitAndLoss(eventSlug) {
     laborMins += shiftMinutes(s);
   }
 
+  const gross = face + fees;
   return {
     scope: eventSlug || 'all',
-    revenue: { tickets, gross, sold },
+    revenue: { tickets, face, fees, gross, sold, refunds },
+    venue,
+    processing: { total: processing, estimatedOrders: processingEstimated },
     expenses: { byCategory: spend, total: expenseTotal, count: expenses.length },
     labor: { byPerson: labor, total: laborTotal, hours: Math.round(laborMins / 6) / 10, unrated: [...unrated] },
-    net: gross - expenseTotal - laborTotal,
+    net: gross - venue.total - processing - expenseTotal - laborTotal,
   };
 }
 
@@ -92,7 +129,11 @@ export async function companyCockpit() {
       doorIn: e.doorIn,
       capacity: e.capacity,
       gross: p.revenue.gross,
+      face: p.revenue.face,
+      fees: p.revenue.fees,
       sold: p.revenue.sold,
+      venue: p.venue.total,
+      processing: p.processing.total,
       expenses: p.expenses.total,
       labor: p.labor.total,
       net: p.net,
@@ -130,7 +171,11 @@ export async function companyCockpit() {
   return {
     company: {
       gross: company.revenue.gross,
+      face: company.revenue.face,
+      fees: company.revenue.fees,
       sold: company.revenue.sold,
+      venue: company.venue.total,
+      processing: company.processing.total,
       expenses: company.expenses.total,
       labor: company.labor.total,
       net: company.net,

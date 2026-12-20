@@ -11,6 +11,7 @@ import { moveDoor, currentEvent } from '../services/door.js';
 import { checkBroadcast, postTo, socialLive, label } from '../services/social.js';
 import { nightReport } from '../services/recap.js';
 import { env } from '../env.js';
+import { touchFan } from '../services/crm.js';
 
 export const ownerRouter = Router();
 
@@ -34,12 +35,14 @@ ownerRouter.post(
     if (!ticket) return res.status(404).json({ result: 'invalid_code' });
     if (ticket.eventId !== body.eventId) return res.json({ result: await log('wrong_event') });
     if (!verifyCode(ticket.qrSecret, body.code)) return res.json({ result: await log('invalid_code') });
+    if (ticket.voidedAt) return res.json({ result: await log('voided'), voidedAt: ticket.voidedAt });
     if (ticket.checkedInAt) return res.json({ result: await log('already_used'), checkedInAt: ticket.checkedInAt });
 
     // Capacity first: a full room means the ticket waits, unscanned.
     const door = await moveDoor(ticket.eventId, 1, { key: 'owner:' + req.auth.sub, name: 'Door scanner' });
     if (door.refused) return res.json({ result: 'hold', door: door.state });
     await prisma.ticket.update({ where: { id: ticket.id }, data: { checkedInAt: new Date() } });
+    await touchFan(ticket.fanId);
     res.json({ result: await log('valid'), holderName: ticket.holderName, tierName: ticket.tierName, door: door.state });
   })
 );
