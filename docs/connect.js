@@ -23,7 +23,7 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=22';
+    studioLink.href = 'studio.css?v=23';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -177,6 +177,9 @@
         last = cur;
         nav.scrollTo({ left: cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2, behavior: 'smooth' });
       }).observe(main, { childList: true });
+      // New show: a real flyer upload in place of the demo-only sample button.
+      new MutationObserver(newShowIntake).observe(main, { childList: true });
+      newShowIntake();
     };
     watchOwner();
     // Glare: a faint highlight follows the pointer across a button's glass.
@@ -624,17 +627,180 @@
     if (!file) return;
     var res = $('#sc-o-flyerres');
     if (res) res.innerHTML = '<p class="muted">Reading…</p>';
-    var r = new FileReader();
-    r.onload = function () {
-      var data = String(r.result);
+    shrinkImage(file).then(function (data) {
       var m = data.match(/^data:([^;]+);base64,(.*)$/);
-      if (!m) { toast('Could not read that file', true); return; }
-      ownerApi('/owner/flyer-read', { method: 'POST', body: { imageBase64: m[2], mediaType: m[1] } })
-        .then(function (d) { flyerResult = d; var el = $('#sc-o-flyerres'); if (el) el.innerHTML = '<pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>'; })
-        .catch(function (e) { toast('Flyer read failed: ' + e.message, true); var el = $('#sc-o-flyerres'); if (el) el.innerHTML = ''; });
-    };
-    r.readAsDataURL(file);
+      return ownerApi('/owner/flyer-read', { method: 'POST', body: { imageBase64: m[2], mediaType: m[1] } });
+    })
+      .then(function (d) { flyerResult = d; var el = $('#sc-o-flyerres'); if (el) el.innerHTML = '<pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>'; })
+      .catch(function (e) { toast('Flyer read failed: ' + e.message, true); var el = $('#sc-o-flyerres'); if (el) el.innerHTML = ''; });
   }
+
+  // ----- New show page: read a real flyer with Claude, check it, publish it -----
+  // The generated page only plays back a sample. This takes over its drop zone,
+  // shrinks the photo in the browser (phone photos are too big to send whole, and
+  // HEIC can't be read by Claude), sends it to /owner/flyer-read, fills the form
+  // with what came back, and turns "Publish to the app" into a real publish.
+  var realShow = null; // { img, fields, mock, fallback, secs, published }
+
+  function shrinkImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var max = 1568, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('This browser can\u2019t open that file. Save the flyer as a JPEG or PNG and try again.')); };
+      img.src = url;
+    });
+  }
+
+  function isNewShow() {
+    var h = $('#ownerMain .page-h h1');
+    return h && h.textContent.trim() === 'New show';
+  }
+
+  function newShowIntake() {
+    if (!isNewShow()) return;
+    if (realShow) return paintRealShow();
+    var dz = $('#nsLeft .dropzone');
+    if (!dz || dz.querySelector('#sc-flyer-file')) return;
+    var sampleBtn = dz.querySelector('[data-act=sample]');
+    if (sampleBtn) { sampleBtn.classList.remove('primary'); sampleBtn.classList.add('ghost'); }
+    var pick = document.createElement('label');
+    pick.className = 'btn primary';
+    pick.innerHTML = 'Choose a flyer photo<input type="file" id="sc-flyer-file" accept="image/*" hidden>';
+    dz.insertBefore(pick, sampleBtn || null);
+    var hint = dz.querySelector('.small.muted');
+    if (hint) hint.textContent = owner ? 'Claude reads it and fills in the show. A JPEG, PNG or phone photo works.' : 'Sign in as owner to read a real flyer. The sample works without signing in.';
+    pick.querySelector('input').onchange = function () { startRealRead(this.files[0]); };
+    dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', function () { dz.classList.remove('over'); });
+    dz.addEventListener('drop', function (e) {
+      e.preventDefault(); dz.classList.remove('over');
+      var f = e.dataTransfer && e.dataTransfer.files[0];
+      if (f) startRealRead(f);
+    });
+  }
+
+  function startRealRead(file) {
+    if (!file) return;
+    if (!owner) { toast('Sign in as owner first, in the Owner tab of the Live panel.', true); tab = 'owner'; save('tab', tab); if ($('#sc-panel')) togglePanel(true); return; }
+    var t0 = Date.now();
+    shrinkImage(file).then(function (dataUrl) {
+      realShow = { img: dataUrl, fields: null, reading: true };
+      paintRealShow();
+      var m = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
+      return ownerApi('/owner/flyer-read', { method: 'POST', body: { imageBase64: m[2], mediaType: m[1] } });
+    }).then(function (d) {
+      if (!realShow) return;
+      realShow.reading = false;
+      realShow.secs = ((Date.now() - t0) / 1000).toFixed(1);
+      realShow.mock = !!d.mock; realShow.fallback = d.fallback || null;
+      // A sample reply would fill the form with another show's details. Start blank instead.
+      realShow.fields = d.mock ? { title: '', dateISO: '', doorsTime: '', ageLimit: '', genres: '', lineup: [], tiers: [] } : d.fields;
+      if (!realShow.fields.tiers.length) realShow.fields.tiers = [{ name: 'General admission', price: 20 }];
+      realShow.fields.tiers.forEach(function (t) { if (t.qty == null) t.qty = 200; });
+      paintRealShow(true);
+    }).catch(function (e) {
+      realShow = null;
+      toast('Flyer read failed: ' + e.message, true);
+      var main = $('#ownerMain'); if (main) newShowIntake();
+      var nav = document.querySelector('#ownerNav .nav[aria-current=page]'); if (nav) nav.click();
+    });
+  }
+
+  function paintRealShow(fresh) {
+    var left = $('#nsLeft'), form = $('#nsForm');
+    if (!left || !form || !realShow) return;
+    var r = realShow, f = r.fields;
+    var note = r.reading ? 'Reading the flyer\u2026'
+      : r.published ? 'Published. Fans can buy tickets in the app now.'
+      : r.mock ? (r.fallback === 'declined' ? 'Claude wouldn\u2019t read this image.' : 'Claude couldn\u2019t read the flyer right now' + (r.fallback ? ' (' + r.fallback.replace('_', ' ') + ')' : '') + '.') + ' Fill in the show yourself.'
+      : 'Read in ' + r.secs + ' seconds. Check every field before you publish.';
+    if (!left.querySelector('#sc-ns-stage') || fresh) {
+      left.innerHTML = '<div id="sc-ns-stage" class="flyer-stage' + (r.reading ? ' reading' : '') + '"><div class="flyer flyer-art"><img alt="The flyer you chose" src="' + r.img + '"></div><span class="scanline" aria-hidden="true"></span></div>' +
+        '<p class="small muted center" style="margin-top:10px" aria-live="polite">' + esc(note) + '</p>' +
+        (r.reading ? '' : '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" data-sc-ns="again">Choose a different flyer</button></div>');
+    }
+    if (!f) return;
+    if (form.querySelector('#sc-ns-tiers') && !fresh) return;
+    var set = function (id, v, type) { var el = form.querySelector('#' + id); if (!el) return; if (type) el.type = type; el.value = v || ''; };
+    set('f_title', f.title); set('f_date', f.dateISO, 'date'); set('f_doors', f.doorsTime, 'time');
+    set('f_age', f.ageLimit); set('f_genres', f.genres);
+    var venue = form.querySelector('#f_venue');
+    if (venue && f.venueGuess) venue.placeholder = 'The flyer says ' + f.venueGuess + '. Pick the saved venue.';
+    set('f_mp', '');
+    set('f_push', f.title ? 'New show: ' + f.title + (f.lineup.length ? ' with ' + f.lineup.slice(0, 4).join(', ') : '') + '. Tickets are live.' : '');
+    var secs = form.querySelectorAll('.form-sec'), tables = form.querySelectorAll('.ln-table');
+    if (secs[0] && !r.mock && !secs[0].querySelector('.ai')) secs[0].insertAdjacentHTML('beforeend', ' <span class="ai">Read from the flyer</span>');
+    if (tables[0]) {
+      tables[0].innerHTML = f.lineup.length ? f.lineup.map(function (n, i) {
+        return '<div class="ln"><span class="num">' + (i + 1) + '</span><b>' + esc(n) + '</b><span class="tag-ok">' + (i ? 'Support' : 'Headliner') + '</span></div>';
+      }).join('') : '<div class="ln empty"><span>No artists read. Add them after publishing.</span><span></span><span></span></div>';
+    }
+    if (tables[1]) {
+      tables[1].id = 'sc-ns-tiers';
+      tables[1].innerHTML = '<div class="ln tr sc-tier sc-tier-h small muted" aria-hidden="true"><span>Tier</span><span>Price ($)</span><span>Tickets</span></div>' + f.tiers.map(function (t, i) {
+        return '<div class="ln tr sc-tier"><input class="input" aria-label="Tier ' + (i + 1) + ' name" data-k="name" value="' + esc(t.name) + '">' +
+          '<input class="input" aria-label="Tier ' + (i + 1) + ' price in dollars" data-k="price" type="number" min="0" step="0.01" value="' + esc(t.price) + '">' +
+          '<input class="input" aria-label="Tier ' + (i + 1) + ' tickets" data-k="qty" type="number" min="1" step="1" value="' + esc(t.qty) + '"></div>';
+      }).join('') + '<button class="btn ghost sm" data-sc-ns="tier">Add a tier</button>';
+    }
+    var pub = $('#ownerMain [data-act=publish]');
+    if (pub) { pub.disabled = !!r.published; if (r.published) pub.textContent = 'Published'; }
+  }
+
+  function readTiers() {
+    return Array.prototype.map.call(document.querySelectorAll('#sc-ns-tiers .sc-tier:not(.sc-tier-h)'), function (row) {
+      var v = function (k) { return row.querySelector('[data-k=' + k + ']').value; };
+      return { name: v('name').trim() || 'General admission', priceCents: Math.round(Number(v('price')) * 100), capacity: Math.round(Number(v('qty'))) };
+    });
+  }
+
+  function publishRealShow() {
+    var v = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    var title = v('f_title'), date = v('f_date'), doors = v('f_doors') || '21:00';
+    if (!title) return toast('Add a title first.', true);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Pick the show date first.', true);
+    var tiers = readTiers();
+    if (!tiers.length || tiers.some(function (t) { return !(t.priceCents >= 0) || !(t.capacity >= 1); })) return toast('Each ticket tier needs a price and at least 1 ticket.', true);
+    var at = new Date(date + 'T' + doors);
+    if (isNaN(at)) return toast('That door time doesn\u2019t look right.', true);
+    var timed = (document.querySelector('#nsForm input[name=reveal]:checked') || {}).value === 'timed';
+    var slug = title.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase() + w.slice(1); }).join('') + '-' + date.slice(5).replace('-', '');
+    var pub = $('#ownerMain [data-act=publish]'); if (pub) { pub.disabled = true; pub.textContent = 'Publishing\u2026'; }
+    ownerApi('/owner/events', { method: 'POST', body: { title: title, slug: slug, startAt: at.toISOString(), doorsAt: at.toISOString(), venueName: v('f_venue') || undefined, venueAddr: v('f_addr') || undefined, revealMode: timed ? 'timed' : 'checkout', dropAt: timed ? new Date(date + 'T18:00').toISOString() : undefined, tiers: tiers } })
+      .then(function (ev) { return ownerApi('/owner/events/' + encodeURIComponent(ev.id) + '/publish', { method: 'POST', body: { message: v('f_push') || undefined } }); })
+      .then(function (r) {
+        var sent = r.push && (r.push.sent != null ? r.push.sent : r.push.delivered);
+        realShow.published = true;
+        paintRealShow(true);
+        toast('Published ' + r.event.title + (sent != null ? '. Push sent to ' + sent + ' device' + (sent === 1 ? '' : 's') + '.' : '.'));
+      })
+      .catch(function (e) { if (pub) { pub.disabled = false; pub.textContent = 'Publish to the app'; } toast('Publish failed: ' + e.message, true); });
+  }
+
+  // Capture phase, ahead of the generated page's own handlers.
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-sc-ns], #ownerMain [data-act=publish], #ownerMain [data-act=sample], #ownerNav .nav');
+    if (!t) return;
+    var ns = t.getAttribute('data-sc-ns');
+    if (ns === 'again') { e.preventDefault(); realShow = null; var cur = document.querySelector('#ownerNav .nav[aria-current=page]'); if (cur) cur.click(); return; }
+    if (ns === 'tier') {
+      e.preventDefault();
+      var f = realShow && realShow.fields; if (!f) return;
+      f.tiers = readTiers().map(function (x) { return { name: x.name, price: x.priceCents / 100, qty: x.capacity }; });
+      f.tiers.push({ name: 'Tier ' + (f.tiers.length + 1), price: 25, qty: 100 });
+      return paintRealShow(true);
+    }
+    if (t.matches('[data-act=publish]') && realShow && realShow.fields) { e.preventDefault(); e.stopImmediatePropagation(); return publishRealShow(); }
+    if (t.matches('[data-act=sample]')) { realShow = null; return; }
+    if (t.matches('#ownerNav .nav') && realShow && !realShow.reading && t.getAttribute('aria-current') !== 'page') realShow = null;
+  }, true);
 
   // ----- Cockpit tab: every company number in one view (Epic 2, Story 2.1) -----
   function renderCockpit() {

@@ -1315,3 +1315,11 @@ html.studio #ownerView .sheet-backdrop { background: rgba(5,4,18,.6); }
   html.studio #ownerView .ch-x:not(.wf-x) { font-size: 10.5px; letter-spacing: -.03em; }
   html.studio #ownerView :is(.seg, .tabs, .segs) button { min-height: 40px; }
 }
+
+/* New show: real flyer upload (connect.js) */
+html.studio #ownerView .dropzone.over{outline:2px dashed var(--t-hot,#2BAAC8);outline-offset:4px}
+html.studio #ownerView .ln.tr.sc-tier{grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;padding:6px 8px}
+html.studio #ownerView .sc-tier .input{min-width:0}
+html.studio #ownerView .ln.sc-tier-h{min-height:0;padding:8px 10px 2px;border-top:0}
+html.studio #ownerView #sc-ns-tiers > .btn{margin:8px 8px 4px;justify-self:start}
+html.studio #ownerView #sc-ns-stage img{max-height:520px;object-fit:contain}

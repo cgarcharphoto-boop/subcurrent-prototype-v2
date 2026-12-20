@@ -53,7 +53,7 @@ ownerRouter.post(
   asyncRoute(async (req, res) => {
     const body = flyerSchema.parse(req.body);
     const result = await readFlyer(body);
-    res.json(result);
+    res.status(result.ok === false ? 415 : 200).json(result);
   })
 );
 
@@ -98,10 +98,11 @@ ownerRouter.post(
   '/events/:id/publish',
   requireOwner,
   asyncRoute(async (req, res) => {
+    const { message } = z.object({ message: z.string().trim().max(240).optional() }).parse(req.body || {});
     const event = await prisma.event.update({ where: { id: req.params.id }, data: { status: 'on_sale' } });
     const push = await notifyAllFans({
       title: 'New show announced',
-      body: `${event.title} just went on sale.`,
+      body: message || `${event.title} just went on sale.`,
       url: `/events/${event.slug}`,
     });
     res.json({ event, push });

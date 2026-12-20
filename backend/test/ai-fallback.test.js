@@ -13,8 +13,10 @@ vi.mock('@anthropic-ai/sdk', () => ({
         calls.push(p);
         if (mode === 'throw') throw Object.assign(new Error('organization_on_hold'), { status: 403 });
         if (mode === 'garbage') return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sorry, I cannot read this flyer.' }] };
-        if (mode === 'cutoff') return { stop_reason: 'max_tokens', content: [{ type: 'text', text: '"title":"Half a flyer","lineup":["A' }] };
-        if (mode === 'flyer') return { stop_reason: 'end_turn', content: [{ type: 'text', text: '"title":"Deep Current","date":"Fri Jan 9","doors":"10 PM","ageLimit":"21+","genres":"bass","venueGuess":null,"lineup":["Kaya","Rho"]} trailing words' }] };
+        if (mode === 'cutoff') return { stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"title":"Half a flyer","lineup":["A' }] };
+        if (mode === 'refusal') return { stop_reason: 'refusal', stop_details: { category: null }, content: [] };
+        if (mode === 'nobeta') { mode = 'flyer'; throw Object.assign(new Error('unknown beta'), { status: 400 }); }
+        if (mode === 'flyer') return { model: 'claude-sonnet-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"title":" Deep Current ","date":"Fri Jan 9","dateISO":"2027-01-09","doors":"10 PM","doorsTime":"22:00","ageLimit":"21+","genres":"bass","venueGuess":"","lineup":["Kaya","Rho",""],"tiers":[{"name":"Early","price":15},{"name":"","price":"20"}]}' }] };
         if (mode === 'recap') return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'A strong night. Doors moved fast. Bar ran dry at 1. Stock more ice.' }] };
         throw new Error('unknown mode ' + mode);
       },
@@ -68,14 +70,40 @@ describe('flyer reading with a live key (Story 1.4)', () => {
     expect(r.body.fallback).toBe('parse_failed');
   });
 
-  it('reads a real reply: re-adds the prefilled brace, drops trailing text, normalizes fields', async () => {
+  it('falls back with declined when the model refuses', async () => {
+    mode = 'refusal';
+    const r = await flyer();
+    expect(r.body).toMatchObject({ ok: true, mock: true, fallback: 'declined' });
+  });
+
+  it('rejects image types Claude cannot read, with a 415', async () => {
+    const r = await own(request(app).post('/owner/flyer-read')).send({ imageBase64: 'aGVsbG8=', mediaType: 'image/heic' });
+    expect(r.status).toBe(415);
+    expect(r.body.error).toBe('unsupported_image');
+  });
+
+  it('reads a real reply with structured output, no prefill, and normalizes fields', async () => {
     mode = 'flyer';
     const r = await flyer();
     expect(r.status).toBe(200);
     expect(r.body.mock).toBe(false);
-    expect(r.body.fields).toEqual({ title: 'Deep Current', date: 'Fri Jan 9', doors: '10 PM', ageLimit: '21+', genres: 'bass', venueGuess: null, lineup: ['Kaya', 'Rho'] });
+    expect(r.body.fields).toEqual({
+      title: 'Deep Current', date: 'Fri Jan 9', dateISO: '2027-01-09', doors: '10 PM', doorsTime: '22:00', ageLimit: '21+', genres: 'bass',
+      venueGuess: null, lineup: ['Kaya', 'Rho'], tiers: [{ name: 'Early', price: 15 }, { name: 'General admission', price: 20 }],
+    });
     const last = calls.at(-1);
-    expect(last.messages.at(-1)).toEqual({ role: 'assistant', content: '{' });
+    expect(last.messages.every((m) => m.role === 'user')).toBe(true);
+    expect(last.output_config.format.type).toBe('json_schema');
+    expect(last.fallbacks).toBe('default');
+    expect(last.temperature).toBeUndefined();
+  });
+
+  it('retries without the fallback beta when the API rejects it', async () => {
+    mode = 'nobeta';
+    const r = await flyer();
+    expect(r.body.mock).toBe(false);
+    expect(r.body.fields.title).toBe('Deep Current');
+    expect(calls.at(-1).fallbacks).toBeUndefined();
   });
 });
 
