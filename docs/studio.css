@@ -1323,3 +1323,14 @@ html.studio #ownerView .sc-tier .input{min-width:0}
 html.studio #ownerView .ln.sc-tier-h{min-height:0;padding:8px 10px 2px;border-top:0}
 html.studio #ownerView #sc-ns-tiers > .btn{margin:8px 8px 4px;justify-self:start}
 html.studio #ownerView #sc-ns-stage img{max-height:520px;object-fit:contain}
+
+/* Real shows on the Afters page (connect.js) */
+html.studio #fanView .next-card[data-scx-next]::before { background: var(--scx-flyer) center / cover; }
+html.studio #fanView .next-card[data-scx-next] .countdown { font-size: clamp(30px, 9vw, 40px); white-space: nowrap; }
+html.studio #fanView .next-card[data-scx-next] .next-row > div { min-width: 0; }
+html.studio #fanView #scx-show .scx-gen { padding: 0; }
+html.studio #fanView #scx-show .scx-gen .cf-img { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; -webkit-box-reflect: unset; }
+html.studio #fanView #scx-show .scx-gen .cf-img b { font-size: 44px; padding: 0 24px; }
+html.studio #fanView #scx-show .scx-flyer img { width: 100%; height: 100%; object-fit: cover; }
+html.studio #fanView #scx-show .scx-genres { margin: 10px 18px 0; }
+html.studio #fanView #scx-show .set { grid-template-columns: 32px 1fr auto; }

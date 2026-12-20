@@ -68,7 +68,23 @@ const createEventSchema = z.object({
   revealMode: z.enum(['checkout', 'timed']).default('checkout'),
   dropAt: z.coerce.date().optional(),
   tiers: z.array(z.object({ name: z.string(), priceCents: z.number().int().min(0), capacity: z.number().int().min(1) })),
+  ageLimit: z.string().trim().max(20).optional(),
+  genres: z.string().trim().max(120).optional(),
+  // The browser shrinks the photo first (1568px JPEG, usually 100-400 KB); 3 MB of base64 is a generous ceiling.
+  flyerImage: z.string().max(3_000_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Flyer must be a JPEG, PNG or WebP image').optional(),
+  // Headliner first, as read from the flyer.
+  lineup: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
 });
+
+// Reuse an artist with the same name so their profile and SoundCloud link carry over.
+async function artistIds(names) {
+  const ids = [];
+  for (const name of names) {
+    const found = await prisma.artist.findFirst({ where: { name } });
+    ids.push((found || (await prisma.artist.create({ data: { name } }))).id);
+  }
+  return ids;
+}
 
 ownerRouter.post(
   '/events',
@@ -85,12 +101,22 @@ ownerRouter.post(
         venueAddr: body.venueAddr,
         revealMode: body.revealMode,
         dropAt: body.dropAt,
+        ageLimit: body.ageLimit || null,
+        genres: body.genres || null,
+        flyerImage: body.flyerImage || null,
         status: 'draft',
         tiers: { create: body.tiers },
       },
       include: { tiers: true },
     });
-    res.status(201).json(event);
+    const ids = await artistIds(body.lineup || []);
+    if (ids.length) {
+      await prisma.lineupSlot.createMany({
+        data: ids.map((artistId, i) => ({ eventId: event.id, artistId, startTime: body.doorsAt, sortOrder: i })),
+      });
+    }
+    const { flyerImage, ...rest } = event;
+    res.status(201).json({ ...rest, hasFlyer: Boolean(flyerImage), lineup: body.lineup || [] });
   })
 );
 
@@ -103,9 +129,11 @@ ownerRouter.post(
     const push = await notifyAllFans({
       title: 'New show announced',
       body: message || `${event.title} just went on sale.`,
-      url: `/events/${event.slug}`,
+      // Opens the show's page in the fan app.
+      url: `./?show=${encodeURIComponent(event.slug)}`,
     });
-    res.json({ event, push });
+    const { flyerImage, ...shown } = event;
+    res.json({ event: { ...shown, hasFlyer: Boolean(flyerImage) }, push });
   })
 );
 

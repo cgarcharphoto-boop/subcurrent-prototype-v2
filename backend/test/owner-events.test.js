@@ -45,3 +45,54 @@ describe('GET /owner/events', () => {
     expect((await request(app).get('/owner/events')).status).toBe(401);
   });
 });
+
+describe('a show published from a flyer', () => {
+  // 1x1 transparent PNG
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const slug = `flyer-${Date.now()}`;
+  let id;
+
+  it('saves the lineup, age, genres and flyer, and keeps the image out of JSON', async () => {
+    const at = new Date(Date.now() + 3 * 86400000).toISOString();
+    const res = await request(app)
+      .post('/owner/events')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        title: 'Deep Current', slug, startAt: at, doorsAt: at, ageLimit: '21+', genres: 'Bass, halftime',
+        flyerImage: `data:image/png;base64,${PNG}`, lineup: ['Kaya', 'Rho', 'Mira Vale'],
+        tiers: [{ name: 'Early', priceCents: 1500, capacity: 100 }],
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.flyerImage).toBeUndefined();
+    expect(res.body.hasFlyer).toBe(true);
+    id = res.body.id;
+
+    // Drafts stay hidden, flyer included.
+    expect((await request(app).get(`/events/${slug}/flyer`)).status).toBe(404);
+
+    const pub = await request(app).post(`/owner/events/${id}/publish`).set('Authorization', `Bearer ${ownerToken}`).send({});
+    expect(pub.status).toBe(200);
+    expect(pub.body.event.flyerImage).toBeUndefined();
+
+    const list = await request(app).get('/events');
+    const ev = list.body.find((e) => e.slug === slug);
+    expect(ev).toMatchObject({ ageLimit: '21+', genres: 'Bass, halftime' });
+    expect(ev.flyerImage).toBeUndefined();
+    expect(ev.flyerUrl).toMatch(new RegExp(`^/events/${slug}/flyer\\?v=\\d+$`));
+    expect(ev.lineup.map((l) => l.artist)).toEqual(['Kaya', 'Rho', 'Mira Vale']);
+
+    const img = await request(app).get(ev.flyerUrl);
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toMatch(/^image\/png/);
+    expect(Buffer.from(img.body).equals(Buffer.from(PNG, 'base64'))).toBe(true);
+  });
+
+  it('rejects a flyer that is not an image data URL', async () => {
+    const at = new Date(Date.now() + 86400000).toISOString();
+    const res = await request(app)
+      .post('/owner/events')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ title: 'Bad', slug: `bad-${Date.now()}`, startAt: at, doorsAt: at, flyerImage: 'javascript:alert(1)', tiers: [{ name: 'GA', priceCents: 0, capacity: 1 }] });
+    expect(res.status).toBe(400);
+  });
+});

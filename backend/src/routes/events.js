@@ -25,6 +25,18 @@ eventsRouter.get(
   })
 );
 
+// The flyer is stored as a data URL; serve it as a plain image so lists stay small.
+eventsRouter.get(
+  '/:slug/flyer',
+  asyncRoute(async (req, res) => {
+    const event = await prisma.event.findUnique({ where: { slug: req.params.slug }, select: { status: true, flyerImage: true } });
+    const m = event && event.status !== 'draft' && /^data:(image\/[a-z]+);base64,(.+)$/.exec(event.flyerImage || '');
+    if (!m) return res.status(404).json({ error: 'No flyer for this show' });
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+  })
+);
+
 eventsRouter.get(
   '/:slug',
   asyncRoute(async (req, res) => {
@@ -102,6 +114,11 @@ function shapeEvent(e) {
     venueName: locationReady ? e.venueName : null,
     venueAddr: locationReady ? e.venueAddr : null,
     dropAt: e.dropAt,
+    revealMode: e.revealMode,
+    ageLimit: e.ageLimit || null,
+    genres: e.genres || null,
+    // Versioned by updatedAt so a replaced flyer isn't served from cache.
+    flyerUrl: e.flyerImage ? `/events/${encodeURIComponent(e.slug)}/flyer?v=${new Date(e.updatedAt).getTime()}` : null,
     tiers: e.tiers.map((t) => ({
       id: t.id,
       name: t.name,

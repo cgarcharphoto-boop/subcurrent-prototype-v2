@@ -74,6 +74,9 @@ model Event {
   doorOut       Int            @default(0) // left the venue
   peakInside    Int            @default(0)
   entryHold     Boolean        @default(false) // true at 100%: door stops admitting
+  ageLimit      String? // as printed on the flyer, e.g. "21+"
+  genres        String?
+  flyerImage    String? // JPEG/PNG/WebP data URL from the owner's upload, served by GET /events/:slug/flyer
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   tiers         Tier[]

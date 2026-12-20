@@ -23,7 +23,7 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=23';
+    studioLink.href = 'studio.css?v=24';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -724,7 +724,7 @@
     if (!left.querySelector('#sc-ns-stage') || fresh) {
       left.innerHTML = '<div id="sc-ns-stage" class="flyer-stage' + (r.reading ? ' reading' : '') + '"><div class="flyer flyer-art"><img alt="The flyer you chose" src="' + r.img + '"></div><span class="scanline" aria-hidden="true"></span></div>' +
         '<p class="small muted center" style="margin-top:10px" aria-live="polite">' + esc(note) + '</p>' +
-        (r.reading ? '' : '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" data-sc-ns="again">Choose a different flyer</button></div>');
+        (r.reading ? '' : '<div class="row" style="justify-content:center;margin-top:8px">' + (r.published ? '<button class="btn primary sm" data-sc-ns="view">See it in the fan app</button>' : '') + '<button class="btn ghost sm" data-sc-ns="again">' + (r.published ? 'Start another show' : 'Choose a different flyer') + '</button></div>');
     }
     if (!f) return;
     if (form.querySelector('#sc-ns-tiers') && !fresh) return;
@@ -773,11 +773,15 @@
     var timed = (document.querySelector('#nsForm input[name=reveal]:checked') || {}).value === 'timed';
     var slug = title.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(function (w) { return w[0].toUpperCase() + w.slice(1); }).join('') + '-' + date.slice(5).replace('-', '');
     var pub = $('#ownerMain [data-act=publish]'); if (pub) { pub.disabled = true; pub.textContent = 'Publishing\u2026'; }
-    ownerApi('/owner/events', { method: 'POST', body: { title: title, slug: slug, startAt: at.toISOString(), doorsAt: at.toISOString(), venueName: v('f_venue') || undefined, venueAddr: v('f_addr') || undefined, revealMode: timed ? 'timed' : 'checkout', dropAt: timed ? new Date(date + 'T18:00').toISOString() : undefined, tiers: tiers } })
+    ownerApi('/owner/events', { method: 'POST', body: { title: title, slug: slug, startAt: at.toISOString(), doorsAt: at.toISOString(), venueName: v('f_venue') || undefined, venueAddr: v('f_addr') || undefined, revealMode: timed ? 'timed' : 'checkout', dropAt: timed ? new Date(date + 'T18:00').toISOString() : undefined, tiers: tiers,
+      ageLimit: v('f_age') || undefined, genres: v('f_genres') || undefined, lineup: ((realShow.fields || {}).lineup || []).filter(Boolean),
+      flyerImage: /^data:image\/(jpeg|png|webp);base64,/.test(realShow.img || '') ? realShow.img : undefined } })
       .then(function (ev) { return ownerApi('/owner/events/' + encodeURIComponent(ev.id) + '/publish', { method: 'POST', body: { message: v('f_push') || undefined } }); })
       .then(function (r) {
         var sent = r.push && (r.push.sent != null ? r.push.sent : r.push.delivered);
         realShow.published = true;
+        realShow.slug = r.event.slug;
+        liveShows = null; // the Afters page fetches the new show next time it draws
         paintRealShow(true);
         toast('Published ' + r.event.title + (sent != null ? '. Push sent to ' + sent + ' device' + (sent === 1 ? '' : 's') + '.' : '.'));
       })
@@ -789,6 +793,14 @@
     var t = e.target.closest && e.target.closest('[data-sc-ns], #ownerMain [data-act=publish], #ownerMain [data-act=sample], #ownerNav .nav');
     if (!t) return;
     var ns = t.getAttribute('data-sc-ns');
+    if (ns === 'view') {
+      e.preventDefault();
+      var slugToOpen = realShow && realShow.slug;
+      var fanSwitch = document.querySelector('[data-act=mode][data-v=fan]');
+      if (fanSwitch) fanSwitch.click();
+      if (slugToOpen) setTimeout(function () { openShow(slugToOpen); }, 300);
+      return;
+    }
     if (ns === 'again') { e.preventDefault(); realShow = null; var cur = document.querySelector('#ownerNav .nav[aria-current=page]'); if (cur) cur.click(); return; }
     if (ns === 'tier') {
       e.preventDefault();
@@ -2304,6 +2316,169 @@
     if (e.target.closest && e.target.closest('#wkPtt') && wkLive()) e.stopPropagation();
   }, true);
 
+
+  // ---------- Real shows on the fan app's Afters page ----------
+  // The generated app only knows its demo shows. Shows published from the owner
+  // portal come from /events: they lead the rail, "Coming up" and the top card,
+  // and open a real show page with the flyer, lineup and checkout.
+  var liveShows = null, liveShowsAt = 0, showOpen = null, showPick = { tier: null, qty: 1 };
+  function upcomingShows() {
+    if (liveShows && Date.now() - liveShowsAt < 60000) return Promise.resolve(liveShows);
+    return api('/events').then(function (list) {
+      var cutoff = Date.now() - 6 * 3600000; // still listed on the night itself
+      liveShows = list.filter(function (e) { return new Date(e.startAt).getTime() > cutoff; });
+      liveShowsAt = Date.now();
+      return liveShows;
+    });
+  }
+  function mtz(d, o) { return new Date(d).toLocaleString('en-US', Object.assign({ timeZone: 'America/Denver' }, o)); }
+  function clock(d) { return mtz(d, { hour: 'numeric', minute: '2-digit' }).replace(':00', ''); }
+  function showDay(e) { return mtz(e.startAt, { weekday: 'short' }) + ' ' + mtz(e.startAt, { month: 'short' }) + ' ' + mtz(e.startAt, { day: 'numeric' }); }
+  function showNight(e) { return mtz(e.startAt, { weekday: 'long' }) + ' night, ' + mtz(e.startAt, { month: 'short' }) + ' ' + mtz(e.startAt, { day: 'numeric' }); }
+  function flyerSrc(e) { return e.flyerUrl ? API_BASE + e.flyerUrl : ''; }
+  function openTiers(e) { return e.tiers.filter(function (t) { return t.salesOpen && t.remaining > 0; }); }
+  function fromPrice(e) {
+    var p = openTiers(e).map(function (t) { return t.priceCents; });
+    return p.length ? money(Math.min.apply(null, p)).replace('.00', '') : 'Sold out';
+  }
+  function genArt(title) {
+    return '<span class="cf-img cf-gen"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90"></circle><circle cx="100" cy="100" r="74"></circle><circle cx="100" cy="100" r="58"></circle><circle cx="100" cy="100" r="42"></circle><circle cx="100" cy="100" r="26"></circle></svg><b>' + esc(title) + '</b></span>';
+  }
+  function cfCard(e) {
+    var img = flyerSrc(e);
+    return '<button class="cf-card" data-scx-show="' + esc(e.slug) + '" aria-label="' + esc(e.title + ', ' + showNight(e)) + '">' +
+      (img ? '<span class="cf-img" style="background-image:url(\'' + esc(img) + '\')"></span>' : genArt(e.title)) +
+      '<span class="cf-cap"><b>' + esc(e.title) + '</b><span class="small">' + esc(showDay(e) + ' \u00b7 Doors ' + clock(e.doorsAt)) + '</span></span></button>';
+  }
+  function evRow(e) {
+    var who = e.lineup.map(function (l) { return l.artist; }).join(', ') || [e.genres, e.ageLimit].filter(Boolean).join(' \u00b7 ') || 'Lineup coming soon';
+    var tags = (e.genres ? e.genres.split(/\s*,\s*/).slice(0, 2) : []).map(function (g) { return '<span class="chip">' + esc(g) + '</span>'; }).join('');
+    return '<li data-scx-row><button class="ev t3" data-scx-show="' + esc(e.slug) + '"><span class="ev-date"><b class="num">' + esc(mtz(e.startAt, { day: 'numeric' })) + '</b><span>' + esc(mtz(e.startAt, { month: 'short' })) + '</span></span>' +
+      '<span class="ev-main"><span class="ev-title">' + esc(e.title) + '</span><span class="ev-meta">' + esc(who) + '</span><span class="ev-tags">' + tags + '</span></span>' +
+      '<span class="ev-price">' + (openTiers(e).length ? 'From' : '') + '<b class="num">' + esc(fromPrice(e)) + '</b></span></button></li>';
+  }
+  function nextCard(e) {
+    var dropLater = e.revealMode === 'timed' && e.dropAt && new Date(e.dropAt) > new Date();
+    return '<p class="kicker">Next afters</p><h1 class="display">' + esc(e.title) + '</h1><p class="muted">' + esc(showNight(e) + '. Doors ' + clock(e.doorsAt) + '.') + '</p>' +
+      '<div class="next-row"><div><p class="small muted">' + (dropLater ? 'Location drops in' : 'Tickets from') + '</p>' +
+      (dropLater ? '<p class="countdown num" data-count="' + new Date(e.dropAt).getTime() + '">&nbsp;</p>' : '<p class="countdown num">' + esc(fromPrice(e)) + '</p>') +
+      '</div><button class="btn primary sm" data-scx-show="' + esc(e.slug) + '">Get tickets</button></div>';
+  }
+  function paintAfters() {
+    var body = document.getElementById('appBody');
+    if (!body || showOpen || !body.querySelector('.cf')) return;
+    upcomingShows().then(function (shows) {
+      if (!shows.length || showOpen) return;
+      var cf = body.querySelector('.cf'), list = body.querySelector('.ev-list'), next = body.querySelector('.next-card');
+      if (cf && !cf.querySelector('[data-scx-show]')) {
+        cf.insertAdjacentHTML('afterbegin', shows.map(cfCard).join(''));
+        cf.scrollLeft = 0;
+        cf.dispatchEvent(new Event('scroll')); // the rail re-tilts its cards on scroll
+      }
+      if (list && !list.querySelector('[data-scx-row]')) list.insertAdjacentHTML('afterbegin', shows.map(evRow).join(''));
+      if (next && next.getAttribute('data-scx-next') !== shows[0].slug) {
+        next.setAttribute('data-scx-next', shows[0].slug);
+        next.style.setProperty('--scx-flyer', flyerSrc(shows[0]) ? 'url("' + flyerSrc(shows[0]) + '")' : 'linear-gradient(160deg,#260c4d,#040307)');
+        next.innerHTML = nextCard(shows[0]);
+      }
+    }).catch(function () { /* demo shows stay as they are */ });
+  }
+
+  function openShow(slug) {
+    var body = document.getElementById('appBody');
+    if (!body) return;
+    var go = function (e) {
+      if (!e) return toast('That show isn\u2019t on sale any more.', true);
+      if (showOpen !== e.slug) { var first = openTiers(e)[0]; showPick = { tier: first ? first.id : null, qty: 1 }; }
+      showOpen = e.slug;
+      paintShow(e);
+      body.scrollTop = 0;
+    };
+    var hit = (liveShows || []).filter(function (e) { return e.slug === slug; })[0];
+    if (hit) return go(hit);
+    api('/events/' + encodeURIComponent(slug)).then(go).catch(function () { go(null); });
+  }
+  var ICON = {
+    cal: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"></rect><path d="M8 3v4M16 3v4M3.5 10h17"></path></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>',
+    id: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><circle cx="9" cy="12" r="2.5"></circle><path d="M14 10h4M14 14h3"></path></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>',
+  };
+  function paintShow(e) {
+    var body = document.getElementById('appBody');
+    if (!body) return;
+    var img = flyerSrc(e), tiers = e.tiers, pick = tiers.filter(function (t) { return t.id === showPick.tier; })[0];
+    var where = e.venueAddr ? ['<b>' + esc(e.venueName || 'The venue') + '</b>', esc(e.venueAddr)]
+      : e.revealMode === 'timed' && e.dropAt ? ['<b>Secret spot</b>', 'Location drops ' + esc(mtz(e.dropAt, { weekday: 'short', month: 'short', day: 'numeric' }) + ' at ' + clock(e.dropAt)) + ', to ticket holders']
+      : ['<b>Secret spot</b>', 'You get the location after checkout'];
+    var total = pick ? money(pick.priceCents * showPick.qty).replace('.00', '') : '';
+    body.innerHTML = '<div id="scx-show">' +
+      '<div class="topbar"><button class="icon-btn" data-scx-back aria-label="Back to Afters">' + ICON.back + '</button><span class="topbar-t">' + esc(e.title) + '</span></div>' +
+      (img ? '<div class="flyer flyer-art scx-flyer" role="img" aria-label="' + esc(e.title) + ' flyer"><img alt="" src="' + esc(img) + '"></div>'
+           : '<div class="flyer scx-flyer scx-gen">' + genArt(e.title) + '</div>') +
+      '<div class="info"><div class="info-row">' + ICON.cal + '<div><b>' + esc(showNight(e)) + '</b><span>Doors ' + esc(clock(e.doorsAt)) + '</span></div></div>' +
+      '<div class="info-row">' + ICON.pin + '<div>' + where[0] + '<span>' + where[1] + '</span></div></div>' +
+      (e.ageLimit ? '<div class="info-row">' + ICON.id + '<div><b>' + esc(e.ageLimit) + '</b><span>ID checked at the door</span></div></div>' : '') + '</div>' +
+      (e.lineup.length ? '<div class="blockx t3"><h3>Lineup</h3>' + e.lineup.map(function (l, i) {
+        return '<div class="set"><span class="num">' + (i + 1) + '</span><b>' + esc(l.artist) + '</b><span class="chip">' + (i ? 'Support' : 'Headliner') + '</span></div>';
+      }).join('') + '</div>' : '') +
+      (e.genres ? '<p class="small muted scx-genres">' + esc(e.genres) + '</p>' : '') +
+      '<div class="blockx t3"><h3>Tickets</h3><div role="radiogroup" aria-label="Ticket type">' + tiers.map(function (t) {
+        var open = t.salesOpen && t.remaining > 0;
+        return '<button class="tier t3" role="radio" data-scx-tier="' + esc(t.id) + '" aria-checked="' + (t.id === showPick.tier) + '"' + (open ? '' : ' aria-disabled="true"') + '><span><span class="t-name">' + esc(t.name) + '</span><br><span class="t-sub">' + (open ? t.remaining + ' left' : 'Sold out') + '</span></span><span class="t-price num">' + esc(money(t.priceCents).replace('.00', '')) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="qty"><span class="strong">Quantity</span><div class="stepper"><button data-scx-qty="-1" aria-label="One fewer">\u2212</button><b class="num" aria-live="polite">' + showPick.qty + '</b><button data-scx-qty="1" aria-label="One more">+</button></div></div></div>' +
+      '<div class="cta-bar"><button class="btn primary block t3" data-scx-buy' + (pick ? '' : ' disabled') + '>' + (pick ? 'Get tickets <span class="num">' + esc(total) + '</span>' : 'Sold out') + '</button></div></div>';
+  }
+  function closeShow() {
+    showOpen = null;
+    var home = document.querySelector('#app [data-act=tab][data-v=drops]');
+    if (home) home.click();
+  }
+  function watchAfters() {
+    var body = document.getElementById('appBody');
+    if (!body) return setTimeout(watchAfters, 200);
+    new MutationObserver(function () {
+      // The app redrew underneath an open show page (a timer or a toast): put it back.
+      if (showOpen && !body.querySelector('#scx-show')) return openShow(showOpen);
+      paintAfters();
+    }).observe(body, { childList: true });
+    paintAfters();
+    var deep = new URLSearchParams(location.search).get('show');
+    if (deep) {
+      var q = new URLSearchParams(location.search); q.delete('show');
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      setTimeout(function () { openShow(deep); }, 600);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    var t = e.target.closest('[data-scx-show], [data-scx-back], [data-scx-tier], [data-scx-qty], [data-scx-buy]');
+    if (!t) {
+      // Any of the app's own buttons leaves the show page.
+      if (showOpen && e.target.closest('#app [data-act]')) showOpen = null;
+      return;
+    }
+    e.preventDefault(); e.stopPropagation();
+    if (t.hasAttribute('data-scx-show')) return openShow(t.getAttribute('data-scx-show'));
+    if (t.hasAttribute('data-scx-back')) return closeShow();
+    var ev = (liveShows || []).filter(function (x) { return x.slug === showOpen; })[0] || eventCache[showOpen];
+    if (!ev) return;
+    if (t.hasAttribute('data-scx-tier')) {
+      if (t.getAttribute('aria-disabled') === 'true') return;
+      showPick.tier = t.getAttribute('data-scx-tier'); return paintShow(ev);
+    }
+    if (t.hasAttribute('data-scx-qty')) {
+      showPick.qty = Math.max(1, Math.min(6, showPick.qty + Number(t.getAttribute('data-scx-qty')))); return paintShow(ev);
+    }
+    if (t.hasAttribute('data-scx-buy')) {
+      if (!health) return toast('Ticketing is offline right now. Try again in a minute.', true);
+      t.disabled = true;
+      eventCache[ev.slug] = ev;
+      buy(ev.slug, showPick.tier, showPick.qty, 'app').then(function () { t.disabled = false; liveShows = null; });
+    }
+  }, true);
+
   // ---------- boot ----------
   var ctrl = new AbortController();
   var timer = setTimeout(function () { ctrl.abort(); }, 6000);
@@ -2313,6 +2488,7 @@
       if (!h) return;
       health = h;
       mount();
+      watchAfters();
       var syncQueued = false;
       new MutationObserver(function () {
         syncSheetInventory();
