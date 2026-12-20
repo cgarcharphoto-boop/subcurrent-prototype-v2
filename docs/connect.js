@@ -776,8 +776,17 @@
     ownerApi('/owner/events', { method: 'POST', body: { title: title, slug: slug, startAt: at.toISOString(), doorsAt: at.toISOString(), venueName: v('f_venue') || undefined, venueAddr: v('f_addr') || undefined, revealMode: timed ? 'timed' : 'checkout', dropAt: timed ? new Date(date + 'T18:00').toISOString() : undefined, tiers: tiers,
       ageLimit: v('f_age') || undefined, genres: v('f_genres') || undefined, lineup: ((realShow.fields || {}).lineup || []).filter(Boolean),
       flyerImage: /^data:image\/(jpeg|png|webp);base64,/.test(realShow.img || '') ? realShow.img : undefined } })
-      .then(function (ev) { return ownerApi('/owner/events/' + encodeURIComponent(ev.id) + '/publish', { method: 'POST', body: { message: v('f_push') || undefined } }); })
+      .then(function (ev) {
+        // Already on sale: this was an update (flyer, lineup, details), so don't push "new show" again.
+        if (ev.updated && ev.status !== 'draft') return { event: ev, updated: true };
+        return ownerApi('/owner/events/' + encodeURIComponent(ev.id) + '/publish', { method: 'POST', body: { message: v('f_push') || undefined } });
+      })
       .then(function (r) {
+        if (r.updated) {
+          realShow.published = true; realShow.slug = r.event.slug; liveShows = null;
+          paintRealShow(true);
+          return toast('Updated ' + r.event.title + '. It was already on sale, so no push went out.' + (r.event.tiersKept ? ' Tickets are already sold, so the ticket tiers stayed as they were.' : ''));
+        }
         var sent = r.push && (r.push.sent != null ? r.push.sent : r.push.delivered);
         realShow.published = true;
         realShow.slug = r.event.slug;

@@ -86,37 +86,64 @@ async function artistIds(names) {
   return ids;
 }
 
+// Publishing the same show again (same title and date, so the same slug) updates
+// it instead of failing: that is how an owner adds a flyer or fixes the lineup.
+// Ticket tiers are replaced only while nobody holds a ticket.
 ownerRouter.post(
   '/events',
   requireOwner,
   asyncRoute(async (req, res) => {
     const body = createEventSchema.parse(req.body);
-    const event = await prisma.event.create({
-      data: {
-        title: body.title,
-        slug: body.slug,
-        startAt: body.startAt,
-        doorsAt: body.doorsAt,
-        venueName: body.venueName,
-        venueAddr: body.venueAddr,
-        revealMode: body.revealMode,
-        dropAt: body.dropAt,
-        ageLimit: body.ageLimit || null,
-        genres: body.genres || null,
-        flyerImage: body.flyerImage || null,
-        status: 'draft',
-        tiers: { create: body.tiers },
-      },
-      include: { tiers: true },
-    });
-    const ids = await artistIds(body.lineup || []);
+    const details = {
+      title: body.title,
+      startAt: body.startAt,
+      doorsAt: body.doorsAt,
+      venueName: body.venueName,
+      venueAddr: body.venueAddr,
+      revealMode: body.revealMode,
+      dropAt: body.dropAt ?? null,
+      ageLimit: body.ageLimit || null,
+      genres: body.genres || null,
+    };
+    const existing = await prisma.event.findUnique({ where: { slug: body.slug }, include: { tiers: true, _count: { select: { tickets: true } } } });
+    let event;
+    let tiersKept = false;
+    if (existing) {
+      tiersKept = existing._count.tickets > 0 || existing.tiers.some((t) => t.soldCount > 0);
+      event = await prisma.$transaction(async (tx) => {
+        if (!tiersKept) await tx.tier.deleteMany({ where: { eventId: existing.id } });
+        if (body.lineup?.length) await tx.lineupSlot.deleteMany({ where: { eventId: existing.id } });
+        return tx.event.update({
+          where: { id: existing.id },
+          data: {
+            ...details,
+            // A re-publish without a new photo keeps the flyer already saved.
+            ...(body.flyerImage ? { flyerImage: body.flyerImage } : {}),
+            ...(tiersKept ? {} : { tiers: { create: body.tiers } }),
+          },
+          include: { tiers: true },
+        });
+      });
+    } else {
+      event = await prisma.event.create({
+        data: { ...details, slug: body.slug, flyerImage: body.flyerImage || null, status: 'draft', tiers: { create: body.tiers } },
+        include: { tiers: true },
+      });
+    }
+    const ids = body.lineup?.length ? await artistIds(body.lineup) : [];
     if (ids.length) {
       await prisma.lineupSlot.createMany({
         data: ids.map((artistId, i) => ({ eventId: event.id, artistId, startTime: body.doorsAt, sortOrder: i })),
       });
     }
     const { flyerImage, ...rest } = event;
-    res.status(201).json({ ...rest, hasFlyer: Boolean(flyerImage), lineup: body.lineup || [] });
+    res.status(existing ? 200 : 201).json({
+      ...rest,
+      hasFlyer: Boolean(flyerImage),
+      lineup: body.lineup || [],
+      updated: Boolean(existing),
+      tiersKept,
+    });
   })
 );
 

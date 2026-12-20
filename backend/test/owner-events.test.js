@@ -96,3 +96,40 @@ describe('a show published from a flyer', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('publishing the same show twice', () => {
+  const slug = `again-${Date.now()}`;
+  const at = new Date(Date.now() + 5 * 86400000).toISOString();
+  const base = { title: 'Again', slug, startAt: at, doorsAt: at, tiers: [{ name: 'GA', priceCents: 2000, capacity: 200 }] };
+  const post = (b) => request(app).post('/owner/events').set('Authorization', `Bearer ${ownerToken}`).send(b);
+
+  it('updates the existing show, adding the flyer and lineup', async () => {
+    const first = await post(base);
+    expect(first.status).toBe(201);
+    await request(app).post(`/owner/events/${first.body.id}/publish`).set('Authorization', `Bearer ${ownerToken}`).send({});
+
+    const again = await post({ ...base, genres: 'Bass', lineup: ['Kaya', 'Rho'], flyerImage: 'data:image/png;base64,iVBORw0KGgo=',
+      tiers: [{ name: 'Early', priceCents: 1500, capacity: 50 }, { name: 'Door', priceCents: 2500, capacity: 100 }] });
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ id: first.body.id, updated: true, tiersKept: false, hasFlyer: true, status: 'on_sale' });
+    expect(again.body.tiers.map((t) => t.name)).toEqual(['Early', 'Door']);
+
+    const ev = (await request(app).get(`/events/${slug}`)).body;
+    expect(ev.lineup.map((l) => l.artist)).toEqual(['Kaya', 'Rho']);
+    expect(ev.flyerUrl).toBeTruthy();
+
+    // A third publish without a photo or lineup keeps both.
+    await post({ ...base, tiers: again.body.tiers.map(({ name, priceCents, capacity }) => ({ name, priceCents, capacity })) });
+    const ev2 = (await request(app).get(`/events/${slug}`)).body;
+    expect(ev2.lineup).toHaveLength(2);
+    expect(ev2.flyerUrl).toBeTruthy();
+  });
+
+  it('keeps ticket tiers once a ticket is sold', async () => {
+    const ev = await prisma.event.findUnique({ where: { slug }, include: { tiers: true } });
+    await prisma.tier.update({ where: { id: ev.tiers[0].id }, data: { soldCount: 1 } });
+    const res = await post({ ...base, tiers: [{ name: 'Only', priceCents: 100, capacity: 1 }] });
+    expect(res.body).toMatchObject({ updated: true, tiersKept: true });
+    expect(res.body.tiers.map((t) => t.name)).toEqual(['Early', 'Door']);
+  });
+});
