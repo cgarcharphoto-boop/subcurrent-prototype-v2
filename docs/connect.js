@@ -23,7 +23,7 @@
     // Studio system (fan app + header), layered on top of theme.css.
     var studioLink = document.createElement('link');
     studioLink.rel = 'stylesheet';
-    studioLink.href = 'studio.css?v=21';
+    studioLink.href = 'studio.css?v=22';
     (document.head || document.documentElement).appendChild(studioLink);
     document.documentElement.classList.add('studio');
     var motionOK = function () { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -166,9 +166,22 @@
       placeToast();
     };
     watchCrew();
+    // Owner portal on a phone: the sections are one sideways strip, so bring the current one into view.
+    var watchOwner = function () {
+      var main = document.getElementById('ownerMain'), nav = document.getElementById('ownerNav');
+      if (!main || !nav) return setTimeout(watchOwner, 200);
+      var last = null;
+      new MutationObserver(function () {
+        var cur = nav.querySelector('.nav[aria-current=page]');
+        if (!cur || cur === last || nav.scrollWidth <= nav.clientWidth) return;
+        last = cur;
+        nav.scrollTo({ left: cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2, behavior: 'smooth' });
+      }).observe(main, { childList: true });
+    };
+    watchOwner();
     // Glare: a faint highlight follows the pointer across a button's glass.
     document.addEventListener('pointermove', function (e) {
-      var b = e.target.closest && e.target.closest('#fanView .btn, #teamsView .btn, .chrome .seg button');
+      var b = e.target.closest && e.target.closest('#fanView .btn, #teamsView .btn, #ownerView .btn, .chrome .seg button');
       if (!b) return;
       var r = b.getBoundingClientRect();
       b.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(0) + '%');

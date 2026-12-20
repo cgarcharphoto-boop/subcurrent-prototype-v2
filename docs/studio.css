@@ -1,9 +1,9 @@
 /* ============================================================================
-   Subcurrent neo-tactile system: fan app, Teams portal + shared header
+   Subcurrent neo-tactile system: fan app, Teams portal, owner portal + shared header
    Loaded by connect.js after theme.css and scoped under html.studio (set by
    connect.js), so it outranks the generated styles without touching the
-   generated DOM. Rules for both phones use :is(#fanView, #teamsView); the crew
-   screens have their own section at the end. The owner portal keeps theme.css for now.
+   generated DOM. Shared rules use :is(#fanView, #teamsView, #ownerView); the crew
+   screens and the owner portal each have their own section at the end.
 
    Frosted glass over a lit room, tactile pill controls, thin oversized figures,
    with a cyberpunk edge (corner brackets, mono readouts, chromatic titles) and
@@ -53,7 +53,7 @@ html.studio #fanView :is(.next-card, .ticket, .drop) {
 
 /* The generated components read these variables, so most of the app follows. */
 html.studio .chrome,
-html.studio :is(#fanView, #teamsView),
+html.studio :is(#fanView, #teamsView, #ownerView),
 html.studio #sc-panel {
   --bg: transparent;
   --bg-2: transparent;
@@ -83,13 +83,13 @@ html.studio #sc-panel {
 
 /* ---- The lit room -------------------------------------------------------------- */
 
-html.studio :is(#fanView, #teamsView) .phone {
+html.studio :is(#fanView, #teamsView, #ownerView) .phone {
   background: transparent;
   border-color: #0A0914;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 60px 120px -30px rgba(0,0,0,.9) !important;
 }
 /* the room is painted on the page, behind the particle field (#flow3d), and scrolls slower than the glass */
-html.studio body:has(:is(#fanView, #teamsView).on) {
+html.studio body:has(:is(#fanView, #teamsView, #ownerView).on) {
   background:
     radial-gradient(50vmax 30vmax at 8% 14%, rgba(30, 140, 255, .5), transparent 70%),
     radial-gradient(36vmax 22vmax at 60% 24%, rgba(255, 122, 46, .22), transparent 70%),
@@ -100,18 +100,18 @@ html.studio body:has(:is(#fanView, #teamsView).on) {
   background-repeat: no-repeat !important;
   background-color: var(--n-night) !important;
 }
-html.studio body:has(:is(#fanView, #teamsView).on) .stage { background: transparent !important; }
-html.studio body:has(:is(#fanView, #teamsView).on) #flow3d { opacity: .5; }
-html.studio :is(#fanView, #teamsView) .app { background: transparent !important; }
-html.studio :is(#fanView, #teamsView) .app-body { background: transparent !important; }
-html.studio :is(#fanView, #teamsView) :is(h1, h2, h3, h4, .np-title, .h1, .countdown, .kicker, .section-h h2) { text-shadow: none !important; }
-html.studio :is(#fanView, #teamsView) [data-tilt]::after { display: none !important; }
-html.studio :is(#fanView, #teamsView) :focus-visible { outline: 2px solid var(--n-cyan); outline-offset: 2px; }
+html.studio body:has(:is(#fanView, #teamsView, #ownerView).on) .stage { background: transparent !important; }
+html.studio body:has(:is(#fanView, #teamsView, #ownerView).on) #flow3d { opacity: .5; }
+html.studio :is(#fanView, #teamsView, #ownerView) .app { background: transparent !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .app-body { background: transparent !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) :is(h1, h2, h3, h4, .np-title, .h1, .countdown, .kicker, .section-h h2) { text-shadow: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) [data-tilt]::after { display: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) :focus-visible { outline: 2px solid var(--n-cyan); outline-offset: 2px; }
 
 /* ---- Type ------------------------------------------------------------------------ */
-html.studio :is(#fanView, #teamsView) * { font-stretch: 100%; }
-html.studio :is(#fanView, #teamsView) .app { font-size: 15px; line-height: 1.47; font-weight: 400; color: var(--n-ink); }
-html.studio :is(#fanView, #teamsView) .display,
+html.studio :is(#fanView, #teamsView, #ownerView) * { font-stretch: 100%; }
+html.studio :is(#fanView, #teamsView, #ownerView) .app { font-size: 15px; line-height: 1.47; font-weight: 400; color: var(--n-ink); }
+html.studio :is(#fanView, #teamsView, #ownerView) .display,
 html.studio #fanView .page-h h1 {
   font-stretch: 70%;
   font-weight: 750;
@@ -121,9 +121,9 @@ html.studio #fanView .page-h h1 {
   text-transform: uppercase;
   text-shadow: var(--n-chroma) !important;
 }
-html.studio :is(#fanView, #teamsView) .display.sm { font-size: 28px; }
-html.studio :is(#fanView, #teamsView) .h1 { font-weight: 650; font-size: 28px; letter-spacing: -.02em; text-transform: none; }
-html.studio :is(#fanView, #teamsView) .kicker,
+html.studio :is(#fanView, #teamsView, #ownerView) .display.sm { font-size: 28px; }
+html.studio :is(#fanView, #teamsView, #ownerView) .h1 { font-weight: 650; font-size: 28px; letter-spacing: -.02em; text-transform: none; }
+html.studio :is(#fanView, #teamsView, #ownerView) .kicker,
 html.studio #fanView .section-h h2 {
   font-family: var(--font);
   font-size: 12px;
@@ -134,14 +134,14 @@ html.studio #fanView .section-h h2 {
 }
 html.studio #fanView .section-h { padding: 26px 20px 10px; }
 html.studio #fanView .section-h::after { display: none; }
-html.studio :is(#fanView, #teamsView) .small { font-size: 13px; }
-html.studio :is(#fanView, #teamsView) .fine { font-size: 12px; color: var(--n-ink-3); }
-html.studio :is(#fanView, #teamsView) .lilac,
-html.studio :is(#fanView, #teamsView) .muted { color: var(--n-ink-2); }
-html.studio :is(#fanView, #teamsView) .link { color: var(--n-cyan); }
+html.studio :is(#fanView, #teamsView, #ownerView) .small { font-size: 13px; }
+html.studio :is(#fanView, #teamsView, #ownerView) .fine { font-size: 12px; color: var(--n-ink-3); }
+html.studio :is(#fanView, #teamsView, #ownerView) .lilac,
+html.studio :is(#fanView, #teamsView, #ownerView) .muted { color: var(--n-ink-2); }
+html.studio :is(#fanView, #teamsView, #ownerView) .link { color: var(--n-cyan); }
 
 /* ---- Tactile controls -------------------------------------------------------------- */
-html.studio :is(#fanView, #teamsView) .btn {
+html.studio :is(#fanView, #teamsView, #ownerView) .btn {
   min-height: 50px;
   padding: 0 22px;
   border-radius: 999px;
@@ -155,33 +155,33 @@ html.studio :is(#fanView, #teamsView) .btn {
   color: var(--n-ink);
   transition: transform .12s ease-out, filter .12s;
 }
-html.studio :is(#fanView, #teamsView) .btn.sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
-html.studio :is(#fanView, #teamsView) .btn:active { transform: scale(.97); }
-html.studio :is(#fanView, #teamsView) :is(.btn.primary, .btn.alpen) {
+html.studio :is(#fanView, #teamsView, #ownerView) .btn.sm { min-height: 42px; padding: 0 18px; font-size: 15px; }
+html.studio :is(#fanView, #teamsView, #ownerView) .btn:active { transform: scale(.97); }
+html.studio :is(#fanView, #teamsView, #ownerView) :is(.btn.primary, .btn.alpen) {
   background: var(--n-lit) !important;
   color: #fff !important;
   box-shadow: var(--n-lit-edge) !important;
   filter: none !important;
 }
-html.studio :is(#fanView, #teamsView) :is(.btn.primary, .btn.alpen):hover { filter: brightness(1.08) !important; }
-html.studio :is(#fanView, #teamsView) .btn.pay {
+html.studio :is(#fanView, #teamsView, #ownerView) :is(.btn.primary, .btn.alpen):hover { filter: brightness(1.08) !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .btn.pay {
   background: var(--n-frost) !important;
   color: #0B0E1E !important;
   box-shadow: inset 0 1px 0 #fff, 0 10px 24px -10px rgba(0,0,0,.7) !important;
 }
-html.studio :is(#fanView, #teamsView) .btn.ghost {
+html.studio :is(#fanView, #teamsView, #ownerView) .btn.ghost {
   background: var(--n-row) !important;
   border: 0 !important;
   box-shadow: var(--n-row-edge) !important;
   color: var(--n-ink) !important;
 }
-html.studio :is(#fanView, #teamsView) .icon-btn {
+html.studio :is(#fanView, #teamsView, #ownerView) .icon-btn {
   border-radius: 50%;
   color: var(--n-ink);
   background: var(--n-row);
   box-shadow: var(--n-row-edge);
 }
-html.studio :is(#fanView, #teamsView) .topbar .icon-btn,
+html.studio :is(#fanView, #teamsView, #ownerView) .topbar .icon-btn,
 html.studio #fanView .post .icon-btn { background: none; box-shadow: none; }
 html.studio #fanView :is(.chips-row, .chips-pick, .segs) button,
 html.studio #fanView .chip-btn {
@@ -199,7 +199,7 @@ html.studio #fanView .chip-btn[aria-pressed=true] {
   box-shadow: inset 0 0 0 1px rgba(91,225,255,.6), 0 0 18px -6px rgba(91,225,255,.7);
   color: var(--n-ink);
 }
-html.studio :is(#fanView, #teamsView) :is(.chip, .badge, .role) {
+html.studio :is(#fanView, #teamsView, #ownerView) :is(.chip, .badge, .role) {
   font-family: var(--n-mono);
   font-size: 10.5px;
   letter-spacing: .06em;
@@ -209,14 +209,14 @@ html.studio :is(#fanView, #teamsView) :is(.chip, .badge, .role) {
   border: 1px solid rgba(91,225,255,.35);
   color: var(--n-cyan) !important;
 }
-html.studio :is(#fanView, #teamsView) .input {
+html.studio :is(#fanView, #teamsView, #ownerView) .input {
   border-radius: 16px;
   background: rgba(255,255,255,.06);
   border: 0;
   box-shadow: var(--n-row-edge);
   color: var(--n-ink);
 }
-html.studio :is(#fanView, #teamsView) .input:focus { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7), 0 0 20px -6px rgba(91,225,255,.6); }
+html.studio :is(#fanView, #teamsView, #ownerView) .input:focus { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7), 0 0 20px -6px rgba(91,225,255,.6); }
 
 /* ---- Glass panels ------------------------------------------------------------------ */
 html.studio #fanView :is(.next-card, .a2hs, .np, .ticket, .drop, .composer, .ev-cta, .bub-card) {
@@ -391,7 +391,7 @@ html.studio #fanView .ev-title { font-weight: 620; font-size: 16px; text-transfo
 html.studio #fanView .ev-price b { font-weight: 600; }
 
 /* ---- Floating glass tab bar --------------------------------------------------------- */
-html.studio :is(#fanView, #teamsView) .tabbar {
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar {
   margin: 0 14px 14px;
   height: 68px;
   padding: 0 6px !important;
@@ -404,8 +404,8 @@ html.studio :is(#fanView, #teamsView) .tabbar {
   box-shadow: var(--n-edge);
   perspective: none;
 }
-html.studio :is(#fanView, #teamsView) .tb-puck { display: none !important; }
-html.studio :is(#fanView, #teamsView) .tabbar button {
+html.studio :is(#fanView, #teamsView, #ownerView) .tb-puck { display: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button {
   height: 56px;
   justify-content: center;
   border-radius: 999px;
@@ -417,15 +417,15 @@ html.studio :is(#fanView, #teamsView) .tabbar button {
   background: none !important;
   border: 0 !important;
 }
-html.studio :is(#fanView, #teamsView) .tabbar button svg,
-html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] svg { transform: none !important; filter: none !important; animation: none !important; }
-html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] {
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button svg,
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button[aria-current=page] svg { transform: none !important; filter: none !important; animation: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button[aria-current=page] {
   color: var(--n-ink);
   background: rgba(255,255,255,.12) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.08);
 }
-html.studio :is(#fanView, #teamsView) .tabbar button::after { display: none !important; }
-html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page]::after {
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button::after { display: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button[aria-current=page]::after {
   display: block !important;
   content: "";
   position: absolute; left: 50%; bottom: 5px; top: auto;
@@ -504,7 +504,7 @@ html.studio #fanView .bub-t { border-radius: 20px; background: var(--n-row); box
 html.studio #fanView .bub-row.out .bub-t { background: var(--n-lit); color: #fff; box-shadow: var(--n-lit-edge); }
 
 /* ---- Toasts, banners, Live panel ---------------------------------------------------- */
-html.studio :is(#fanView, #teamsView) .toast {
+html.studio :is(#fanView, #teamsView, #ownerView) .toast {
   background: var(--n-frost);
   color: #0B0E1E;
   border-radius: 999px;
@@ -541,15 +541,15 @@ html.studio #sc-panel {
 html.studio #sc-panel canvas { filter: grayscale(1) contrast(3); }
 
 /* ---- Desktop: the phone's notes ----------------------------------------------------- */
-html.studio :is(#fanView, #teamsView) .side-notes h2 { font-stretch: 125%; font-size: 18px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-html.studio :is(#fanView, #teamsView) .side-notes ol { font-size: 14px; color: var(--n-ink-2); }
-html.studio :is(#fanView, #teamsView) .dp-h { font-family: var(--n-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--n-cyan); }
-html.studio :is(#fanView, #teamsView) .seg { background: rgba(255,255,255,.06); border: 0; border-radius: 999px; box-shadow: var(--n-row-edge); }
-html.studio :is(#fanView, #teamsView) .seg button { border-radius: 999px !important; color: var(--n-ink-2); clip-path: none !important; }
-html.studio :is(#fanView, #teamsView) .seg button[aria-pressed=true] { background: var(--n-lit) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+html.studio :is(#fanView, #teamsView, #ownerView) .side-notes h2 { font-stretch: 125%; font-size: 18px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+html.studio :is(#fanView, #teamsView, #ownerView) .side-notes ol { font-size: 14px; color: var(--n-ink-2); }
+html.studio :is(#fanView, #teamsView, #ownerView) .dp-h { font-family: var(--n-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--n-cyan); }
+html.studio :is(#fanView, #teamsView, #ownerView) .seg { background: rgba(255,255,255,.06); border: 0; border-radius: 999px; box-shadow: var(--n-row-edge); }
+html.studio :is(#fanView, #teamsView, #ownerView) .seg button { border-radius: 999px !important; color: var(--n-ink-2); clip-path: none !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .seg button[aria-pressed=true] { background: var(--n-lit) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
 
 @media (prefers-reduced-motion: reduce) {
-  html.studio :is(#fanView, #teamsView) .btn { transition: none; }
+  html.studio :is(#fanView, #teamsView, #ownerView) .btn { transition: none; }
 }
 
 /* ---- Fixes after review ------------------------------------------------------------- */
@@ -561,7 +561,7 @@ html.studio #fanView .sheet:has(.ob) {
     #07061A !important;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html.studio :is(#fanView, #teamsView) .tabbar button :is(.num, .dot, i:not(.tb-puck)) {
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button :is(.num, .dot, i:not(.tb-puck)) {
   background: var(--n-lit) !important;
   color: #fff !important;
   box-shadow: 0 0 0 2px rgba(20,18,46,.9), 0 0 10px rgba(91,59,217,.8) !important;
@@ -619,16 +619,16 @@ html.studio #fanView .section-h { padding: 32px 22px 12px; }
 /* quieter text */
 html.studio #fanView .np-note,
 html.studio #fanView .section-h .small.muted { display: none; }
-html.studio :is(#fanView, #teamsView) .display,
+html.studio :is(#fanView, #teamsView, #ownerView) .display,
 html.studio #fanView .page-h h1,
 html.studio #fanView .np-title { text-shadow: -1px 0 rgba(255,60,200,.45), 1px 0 rgba(60,225,255,.45) !important; }
 html.studio #fanView .qr-wrap .small.muted { font-family: var(--font); font-size: 12px; letter-spacing: 0; text-transform: none; }
 
 /* floating tab bar and sheet edges get the same glass */
-html.studio :is(#fanView, #teamsView) .tabbar { margin: 0 16px 16px; box-shadow: var(--n-edge) !important; }
-html.studio :is(#fanView, #teamsView) .tabbar button[aria-current=page] { background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar { margin: 0 16px 16px; box-shadow: var(--n-edge) !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .tabbar button[aria-current=page] { background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
 html.studio .chrome .seg button[aria-pressed=true],
-html.studio :is(#fanView, #teamsView) .seg button[aria-pressed=true] { box-shadow: var(--n-lit-edge) !important; }
+html.studio :is(#fanView, #teamsView, #ownerView) .seg button[aria-pressed=true] { box-shadow: var(--n-lit-edge) !important; }
 html.studio #fanView .cf-img { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 1px rgba(255,255,255,.1), 1px 0 0 rgba(91,225,255,.35), -1px 0 0 rgba(255,80,200,.3), 0 26px 40px -18px rgba(0,0,0,.95) !important; }
 html.studio #fanView .poster-fringe,
 html.studio #fanView .next-card::before { box-shadow: 1px 0 0 rgba(91,225,255,.5), -1px 0 0 rgba(255,80,200,.45), 0 0 0 1px rgba(255,255,255,.14), 0 18px 30px -10px rgba(0,0,0,.8), 0 10px 30px -12px rgba(255,140,60,.4); }
@@ -660,9 +660,9 @@ html.studio #fanView .cf-img { -webkit-box-reflect: below 6px linear-gradient(tr
 
 
 /* glare: a faint highlight that follows the pointer, and a slow sweep of light */
-html.studio :is(#fanView, #teamsView) .btn,
+html.studio :is(#fanView, #teamsView, #ownerView) .btn,
 html.studio .chrome .seg button { position: relative; overflow: hidden; isolation: isolate; }
-html.studio :is(#fanView, #teamsView) .btn::after,
+html.studio :is(#fanView, #teamsView, #ownerView) .btn::after,
 html.studio .chrome .seg button::after {
   content: "";
   position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
@@ -672,15 +672,15 @@ html.studio .chrome .seg button::after {
   mix-blend-mode: screen;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html.studio :is(#fanView, #teamsView) .btn::after,
+  html.studio :is(#fanView, #teamsView, #ownerView) .btn::after,
   html.studio .chrome .seg button::after { animation: n-glare 9s ease-in-out infinite; }
-  html.studio :is(#fanView, #teamsView) .btn:nth-of-type(2n)::after { animation-delay: 3.4s; }
+  html.studio :is(#fanView, #teamsView, #ownerView) .btn:nth-of-type(2n)::after { animation-delay: 3.4s; }
 }
 @keyframes n-glare {
   0%, 78% { background-position: 0 0, -150% 0; }
   100% { background-position: 0 0, 250% 0; }
 }
-html.studio :is(#fanView, #teamsView) .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
+html.studio :is(#fanView, #teamsView, #ownerView) .btn.pay::after { mix-blend-mode: normal; opacity: .6; }
 
 /* welcome stage: see connect.js (mountWelcome) for the layers.
    The logo is the supplied artwork traced to vectors (sc-emblem.svg, sc-wordmark.svg).
@@ -1024,3 +1024,294 @@ html.studio #teamsView :is(.k-urgent, .k-capacity) .tp-ring { box-shadow: inset 
 html.studio #teamsView .t-ping.mini .tp-card { padding: 14px 16px; border-radius: 24px !important; }
 html.studio #teamsView .t-ping.mini .tp-card h2 { font-size: 24px; }
 html.studio #teamsView .t-ping.mini .tp-act .btn { min-height: 42px; padding: 0 18px; font-size: 14px; }
+
+/* ============================================================================
+   Owner portal: the desk
+   Dense pages read at a desk, so the room is dimmer and the glass quieter than on
+   the phones. One idea repeated: every headline figure is thin and oversized, and
+   a fill level is always the same segmented meter the crew see at the door.
+   Green and red only ever mean made or lost. Chart series use neither.
+   ========================================================================== */
+html.studio #ownerView {
+  --o-solid: #17142F; /* glass that floats over other content */
+  --o-seg: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+  --t-hot: #FF4FC8;
+  --t-hot-ink: #FF9BE2;
+  --t-hot-lit: linear-gradient(180deg, #F04DBB, #C21F8F 55%, #8A1170);
+  /* validated for colour-blind separation on the panel colour, in this order */
+  --rv1: #6F62EE; --rv2: #2BAAC8; --rv3: #C98A1E; --rv4: #C43F9E;
+  --ex1: #6F62EE; --ex2: #2BAAC8; --ex3: #C98A1E; --ex4: #C43F9E; --ex5: #8C9A2A; --ex6: #4C8FE0;
+  --pos: #4FD69C; --neg: #E5485F; --tot: #8C92B8;
+  --hl: rgba(91, 225, 255, .08);
+  color-scheme: dark;
+  color: var(--n-ink);
+}
+html.studio body:has(#ownerView.on) {
+  background:
+    radial-gradient(46vmax 30vmax at 4% 4%, rgba(30, 120, 255, .3), transparent 70%),
+    radial-gradient(60vmax 38vmax at 100% 40%, rgba(58, 20, 148, .55), transparent 72%),
+    radial-gradient(46vmax 26vmax at 30% 104%, rgba(94, 22, 128, .42), transparent 70%),
+    var(--n-night) !important;
+}
+html.studio body:has(#ownerView.on) #flow3d { opacity: .22; }
+html.studio #ownerView option { background: var(--o-solid); color: var(--n-ink); }
+
+/* ---- the rail ---- */
+html.studio #ownerView.on { grid-template-columns: 256px minmax(0, 1fr); }
+html.studio #ownerView .side {
+  margin: 16px 0 16px 16px;
+  padding: 18px 12px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--n-glass);
+  box-shadow: var(--n-edge);
+  scrollbar-width: none;
+}
+html.studio #ownerView .side-brand { padding: 2px 8px 10px; }
+html.studio #ownerView .side-brand b { font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+html.studio #ownerView .side-brand span { color: var(--n-ink-2); }
+html.studio #ownerView .side-brand .mark { box-shadow: 0 0 0 1px rgba(91,225,255,.5), 0 0 16px rgba(91,225,255,.35) !important; }
+html.studio #ownerView .nav-h { padding: 16px 14px 4px; font: 500 13px/1.3 var(--font) !important; color: var(--n-ink-3) !important; }
+html.studio #ownerView .nav { min-height: 40px; padding: 8px 14px; border-radius: 999px !important; font-family: var(--font); font-size: 14.5px; font-weight: 550; color: var(--n-ink-2); }
+html.studio #ownerView .nav:hover { background: rgba(255,255,255,.06); color: var(--n-ink); }
+html.studio #ownerView .nav[aria-current=page] { background: var(--n-lit) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 20px -8px rgba(60,40,200,.8) !important; color: #fff; }
+html.studio #ownerView .nav::after { content: none !important; }
+html.studio #ownerView .nav-badge { background: rgba(255,79,200,.2); box-shadow: inset 0 0 0 1px rgba(255,79,200,.5); color: #FFD0F0; font-weight: 650; }
+html.studio #ownerView .nav[aria-current=page] .nav-badge { background: rgba(255,255,255,.2); box-shadow: none; color: #fff; }
+
+/* ---- page ---- */
+html.studio #ownerView .main { padding: 30px max(32px, (100% - 1360px) / 2) 80px; background: none !important; font-size: 15px; }
+html.studio #ownerView .page-h { align-items: center; margin-bottom: 24px; }
+html.studio #ownerView .page-h h1 { font-stretch: 70%; font-weight: 750; font-size: 46px; line-height: .95; letter-spacing: -.005em; text-transform: uppercase; text-shadow: var(--n-chroma) !important; }
+html.studio #ownerView .page-h p { margin-top: 8px; color: var(--n-ink-2); }
+html.studio #ownerView .page-h > div:first-child { flex: 1 1 300px; min-width: 0; }
+html.studio #ownerView .page-h .chip { align-self: center; background: none !important; color: var(--n-ink-3) !important; }
+html.studio #ownerView .btn { min-height: 44px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+html.studio #ownerView .btn.sm { min-height: 38px; padding: 0 15px; font-size: 14px; }
+html.studio #ownerView .btn.alpen { background: var(--t-hot-lit) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 28px -10px rgba(194,31,143,.8) !important; }
+html.studio #ownerView .danger-btn { background: linear-gradient(180deg, #E5485F, #A71F3C) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+html.studio #ownerView .btn[disabled] { opacity: .45; cursor: not-allowed; }
+html.studio #ownerView .icon-btn.sm { border-radius: 50%; background: none; box-shadow: none; }
+html.studio #ownerView .icon-btn.del:hover { color: var(--n-bad); background: rgba(255,122,138,.12); }
+html.studio #ownerView .form-sec { margin: 22px 0 10px; font-size: 16px; font-weight: 650; color: var(--n-ink); }
+html.studio #ownerView .form-sec:first-child { margin-top: 0; }
+html.studio #ownerView :is(.field label, .lbl, .pl-one) { font-size: 13.5px; font-weight: 500; color: var(--n-ink-2); }
+
+/* ---- glass ---- */
+html.studio #ownerView :is(.panel, .panel.night, .builder, .table-wrap:not(.flat), .inbox, .pl-sec) {
+  border: 0 !important;
+  border-radius: 26px !important;
+  background: var(--n-glass) !important;
+  box-shadow: var(--n-edge) !important;
+  color: var(--n-ink);
+}
+html.studio #ownerView .panel { padding: 22px; transform: none !important; }
+html.studio #ownerView :is(.panel-h h2, .xp-hist h3) { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+html.studio #ownerView .panel .display { font-size: 42px; }
+html.studio #ownerView :is(.callout, .radio label, .mini-stats div, .pl-log, .dropzone.sm, .mod-i blockquote) { border: 0; border-radius: 18px; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView .radio label:has(:checked) { background: rgba(91,225,255,.1); box-shadow: inset 0 0 0 1px rgba(91,225,255,.55); }
+html.studio #ownerView input:is([type=radio], [type=checkbox]) { accent-color: #5BE1FF; }
+html.studio #ownerView .dropzone { border: 1.5px dashed rgba(91,225,255,.4); border-radius: 26px; background: rgba(91,225,255,.04); }
+html.studio #ownerView .dropzone svg { color: var(--n-cyan); }
+html.studio #ownerView .scanline { background: var(--n-cyan); box-shadow: 0 0 22px 4px rgba(91,225,255,.5); }
+html.studio #ownerView .ln-table { border: 0; border-radius: 18px; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView .paybar { border: 0; border-radius: 999px; padding: 10px 12px 10px 22px; background: rgba(30,27,62,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--n-edge); bottom: 8px; }
+html.studio #ownerView .input { border-radius: 14px; }
+html.studio #ownerView .input.sm { border-radius: 12px; }
+html.studio #ownerView select { border: 0; border-radius: 14px; box-shadow: var(--n-row-edge); background-color: #211E40; color: var(--n-ink); }
+html.studio #ownerView .builder select { border-radius: 12px; padding: 0 10px; }
+html.studio #ownerView .builder { padding: 14px 18px; }
+html.studio #ownerView .builder .count b { font-weight: 250; font-size: 34px; letter-spacing: -.04em; }
+
+/* switches: the pressed one is lit, the rest are quiet */
+html.studio #ownerView .seg { border: 0; border-radius: 999px; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView :is(.seg, .tabs, .segs) button { border-radius: 999px; font-family: var(--font); font-size: 14px; font-weight: 550; color: var(--n-ink-2); }
+html.studio #ownerView .seg button[aria-pressed=true] { background: var(--n-lit); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+html.studio #ownerView .segs button { border: 0; padding: 9px 14px; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView :is(.segs button[aria-pressed=true], .tabs button[aria-selected=true], .xp-tg[aria-pressed=true], .chip-btn[aria-pressed=true]) {
+  background: linear-gradient(180deg, rgba(91,225,255,.28), rgba(91,225,255,.08)) !important;
+  box-shadow: inset 0 0 0 1px rgba(91,225,255,.55) !important;
+  color: var(--n-ink) !important;
+}
+
+/* ---- figures ---- */
+html.studio #ownerView .kpis {
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 0;
+  padding: 6px 0;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--n-glass);
+  box-shadow: var(--n-edge);
+}
+/* one strip of readings, not six boxes */
+html.studio #ownerView .kpi {
+  grid-row: span 4;      /* label, figure, change and note line up across the strip */
+  display: grid;
+  grid-template-rows: subgrid;
+  align-content: start;
+  padding: 16px 12px 14px 18px !important;
+  row-gap: 4px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: -1px 0 0 var(--n-line), 0 -1px 0 var(--n-line) !important;
+  transform: none !important;
+}
+html.studio #ownerView .kpi-l, html.studio #ownerView .kpi > span:first-child { font-family: var(--font); font-size: 13.5px; font-weight: 500; color: var(--n-ink-2); }
+html.studio #ownerView .kpi b { font-weight: 250; font-size: 32px; line-height: 1.15; letter-spacing: -.04em; overflow: visible; }
+html.studio #ownerView .kpi-d { font-family: var(--font); font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+html.studio #ownerView .kpi-l { align-self: end; }
+html.studio #ownerView .kpi-s { font-family: var(--font); font-size: 12.5px; white-space: normal; color: var(--n-ink-3); }
+html.studio #ownerView :is(.panel .kpis, .ops-kpis) { background: rgba(5,4,18,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); border-radius: 20px; }
+html.studio #ownerView .ops-kpis { gap: 0; overflow: hidden; }
+html.studio #ownerView .ops-kpis em { font-size: 13px; color: var(--n-ink-2); }
+html.studio #ownerView .ops-kpis em.ok { color: var(--n-good); }
+html.studio #ownerView .ops-kpis em.warn { color: var(--n-warn); }
+html.studio #ownerView .ops-kpis em.bad { color: var(--t-hot-ink); }
+html.studio #ownerView :is(.stat, .mini-stats) b { font-weight: 250; font-size: 34px; line-height: 1.1; letter-spacing: -.04em; }
+html.studio #ownerView .mini-stats b { font-size: 28px; }
+html.studio #ownerView .stat span { color: var(--n-ink-2); }
+
+/* how full: the crew's level meter, at desk size */
+html.studio #ownerView .sold { margin: 20px 0 8px; }
+html.studio #ownerView .sold-row { align-items: baseline; font-size: 16px; color: var(--n-ink-2); margin-bottom: 10px; }
+html.studio #ownerView .sold-row b { font-weight: 200; font-size: 76px; line-height: .9; letter-spacing: -.055em; color: var(--n-ink); margin-right: 4px; }
+html.studio #ownerView .bar { height: 20px; border-radius: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.1) 0 5px, transparent 5px 8px); }
+html.studio #ownerView .bar i { border-radius: 0; background: linear-gradient(90deg, #4E3FD0, #5BA8FF 55%, var(--n-cyan)); -webkit-mask: var(--o-seg); mask: var(--o-seg); }
+html.studio #ownerView .import .bar { height: 12px; }
+html.studio #ownerView .big-net { font-weight: 250; font-size: 60px; letter-spacing: -.055em; margin: 12px 0 4px; }
+html.studio #ownerView .verdict { border: 0; background: rgba(255,255,255,.08); font-weight: 600; margin-top: 10px; }
+html.studio #ownerView .verdict.good { background: rgba(95,227,168,.14); }
+html.studio #ownerView .verdict.bad { background: rgba(255,122,138,.14); }
+html.studio #ownerView .verdict.warn { background: rgba(255,200,97,.14); }
+
+/* ---- tables ---- */
+html.studio #ownerView :is(.fin, .crm) th { font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--n-ink-3); }
+html.studio #ownerView :is(.fin, .crm) td { font-size: 14.5px; }
+html.studio #ownerView .crm :is(th, td):first-child { padding-left: 22px; }
+html.studio #ownerView :is(.fin.click, .crm) tbody tr:hover td { background: rgba(91,225,255,.07); }
+html.studio #ownerView .fin tr.sum td { font-weight: 650; }
+html.studio #ownerView .fin tr.hl td { background: rgba(255,255,255,.05); }
+html.studio #ownerView .fin tr.big td { border-top: 1px solid rgba(255,255,255,.4); padding: 14px 10px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+html.studio #ownerView .grid-2 .fin { min-width: 0; }
+html.studio #ownerView .fin.team td { padding: 10px 7px; font-size: 14px; }
+html.studio #ownerView .fin.team td:nth-child(n+3) { white-space: nowrap; }
+html.studio #ownerView .fin.team .chip { padding: 3px 8px; font-size: 12px; }
+/* state words in a table: plain words on a tint, not fifty outlined stamps */
+html.studio #ownerView :is(.chip, .badge, .role, .status, .tag-ok, .tag-new, .ai) { font-family: var(--font) !important; font-size: 12.5px; font-weight: 550; letter-spacing: 0; text-transform: none; }
+html.studio #ownerView :is(.chip, .badge, .role) { border: 0; padding: 3px 10px; background: rgba(255,255,255,.07) !important; color: var(--n-ink-2) !important; }
+html.studio #ownerView :is(.chip.good, .role.crew) { background: rgba(95,227,168,.12) !important; color: var(--n-good) !important; }
+html.studio #ownerView .chip.bad { background: rgba(255,122,138,.13) !important; color: #FF9AA6 !important; }
+html.studio #ownerView .role.art { background: rgba(91,225,255,.12) !important; color: var(--n-cyan) !important; }
+html.studio #ownerView .proto-tag { border: 0; background: none; padding: 0 6px; font-family: var(--font) !important; font-size: 13px !important; font-weight: 500; color: var(--n-ink-3); text-transform: none !important; }
+
+/* ---- charts ---- */
+html.studio #ownerView .ch-legend { margin-bottom: 26px; }
+html.studio #ownerView .ch-x:not(.wf-x) span:first-child { display: flex; justify-content: flex-end; } /* "Jan '26" grows left, not into February */
+html.studio #ownerView .ch-stack i + i { border-top-color: #15132C; }
+html.studio #ownerView .ch-gl { border-top-color: rgba(255,255,255,.06); }
+html.studio #ownerView .ch-gl.zero { border-top-color: rgba(255,255,255,.28); }
+html.studio #ownerView :is(.ch-gl span, .ch-x) { font-size: 12px; color: var(--n-ink-3); }
+html.studio #ownerView .ch-peak { font-size: 12px; font-weight: 650; color: var(--n-ink); }
+html.studio #ownerView .ch-tip { border: 0; border-radius: 16px; padding: 12px 14px; background: var(--o-solid); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 24px 50px -16px rgba(0,0,0,.95); }
+html.studio #ownerView .hb-t { height: 10px; }
+html.studio #ownerView .hb-v { font-weight: 600; }
+
+/* ---- Show P&L ---- */
+html.studio #ownerView .pl-sec { padding: 18px 20px; }
+html.studio #ownerView .pl-in.locked .pl-sec { opacity: .8; }
+html.studio #ownerView .pl-h { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
+html.studio #ownerView .pl-h h3 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+html.studio #ownerView .pl-h b { font-size: 19px; font-weight: 450; letter-spacing: -.025em; }
+html.studio #ownerView :is(.pl-group, .dp-h) { font: 650 16px/1.3 var(--font) !important; letter-spacing: -.005em !important; text-transform: none; color: var(--n-ink) !important; }
+html.studio #ownerView .pl-group { margin: 20px 4px 10px; }
+html.studio #ownerView .pl-group:first-child { margin-top: 0; }
+
+/* ---- Messages: dispatch and inbox ---- */
+html.studio #ownerView .ops-h { font: 650 15px/1.3 var(--font) !important; color: var(--n-ink) !important; }
+html.studio #ownerView :is(.ops-p, .ops-feed li) { border: 0 !important; border-radius: 18px !important; background: var(--n-row) !important; box-shadow: var(--n-row-edge); }
+html.studio #ownerView .ops-p { min-height: 64px; column-gap: 12px; }
+html.studio #ownerView .ops-p:hover { background: rgba(255,255,255,.1) !important; }
+html.studio #ownerView .ops-p:is(.k-urgent, .k-capacity) { box-shadow: inset 0 0 0 1px rgba(255,79,200,.42), var(--n-row-edge); }
+html.studio #ownerView :is(.ops-p span, .ops-feed .t-k) { width: 34px; height: 34px; border-radius: 50% !important; font-family: var(--font); background: rgba(91,225,255,.14); color: var(--n-cyan); }
+html.studio #ownerView :is(.ops-p:is(.k-urgent, .k-capacity) > span, .ops-feed li:is(.k-urgent, .k-capacity) .t-k) { background: rgba(255,79,200,.2); color: var(--t-hot-ink); }
+html.studio #ownerView .ops-p b { font-size: 14.5px; font-weight: 600; }
+html.studio #ownerView .ops-p small { font-size: 12.5px; color: var(--n-ink-2); }
+html.studio #ownerView .ops-ack { background: rgba(255,255,255,.1); }
+html.studio #ownerView .ops-ack i { background: var(--n-good); }
+html.studio #ownerView .ops-feed li.k-urgent .ops-ack i { background: linear-gradient(90deg, var(--t-hot), var(--n-good)); }
+html.studio #ownerView .ops-form input { border-radius: 14px !important; }
+html.studio #ownerView .ops-form + .fine, html.studio #ownerView .ops-inc + .fine { margin-top: 10px; }
+html.studio #ownerView .ops-inc .num { font-family: var(--font); color: var(--n-ink-2); }
+html.studio #opsFlash { border: 0; border-radius: 24px !important; padding: 16px 18px; background: linear-gradient(118deg, rgba(255,255,255,.14), transparent 46%), #1C1840 !important; color: #F4F6FF; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 24px 60px -16px #000 !important; }
+html.studio #opsFlash:is(.k-urgent, .k-capacity) { box-shadow: inset 0 0 0 1.5px #FF4FC8, 0 24px 60px -16px #000 !important; }
+html.studio #opsFlash .link { color: #5BE1FF; }
+
+html.studio #ownerView :is(.ib-list, .ib-h) { border-color: var(--n-line); }
+html.studio #ownerView .ib-list .segs { padding: 14px 14px 8px; gap: 6px; }
+html.studio #ownerView .ib-list .segs button { padding: 8px 11px; font-size: 13px; }
+html.studio #ownerView .ib-msgs .bub-row.in .bub-t { background: rgba(255,255,255,.09); }
+html.studio #ownerView .bub-row.out .bub-t { background: var(--n-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+html.studio #ownerView .bub-card { border: 0; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView .bub-card b { font-weight: 650; }
+html.studio #ownerView .ib-quick button { border: 0; background: var(--n-row); box-shadow: var(--n-row-edge); padding: 8px 13px; font-size: 13px; font-weight: 500; }
+html.studio #ownerView .ib-conv .msg-bar { margin: 10px 14px 14px; padding: 5px; border: 0; border-radius: 999px; background: var(--n-row); box-shadow: var(--n-row-edge); }
+html.studio #ownerView .msg-bar .input { background: none; box-shadow: none; }
+html.studio #ownerView .msg-bar .icon-btn { background: none; box-shadow: none; }
+html.studio #ownerView .ib-conv .msg-bar:focus-within { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7); }
+
+/* ---- Feed, campaigns, door ---- */
+html.studio #ownerView :is(.xp-tg, .xp-filter button) { border: 0; min-height: 38px; background: var(--n-row); box-shadow: var(--n-row-edge); font-family: var(--font); font-size: 14px; font-weight: 550; letter-spacing: 0; white-space: nowrap; }
+html.studio #ownerView .xp-tg.app { display: inline-flex; flex: none; flex-direction: row; height: auto; position: static; overflow: visible; line-height: 1.3; } /* "app" is also the phone frame's class */
+html.studio #ownerView .xp-badge { border: 0; background: rgba(255,255,255,.1); color: var(--n-ink); font-family: var(--font); }
+html.studio #ownerView .xp-lbl { font: 500 13.5px/1.3 var(--font) !important; color: var(--n-ink-2) !important; }
+html.studio #ownerView #xpText { border: 0 !important; border-radius: 18px !important; background: rgba(255,255,255,.06) !important; box-shadow: var(--n-row-edge); color: var(--n-ink); }
+html.studio #ownerView :is(#xpText, .ops-form input):focus { box-shadow: inset 0 0 0 1px rgba(91,225,255,.7) !important; }
+html.studio #ownerView .xp-card { border: 0; border-radius: 22px !important; padding: 16px; background: rgba(5,4,18,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) !important; transform: none; }
+html.studio #ownerView .xp-card header { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.studio #ownerView :is(.xp-cnt, .xp-lp) { font-family: var(--font) !important; font-size: 12.5px; }
+html.studio #ownerView .xp-go { min-height: 52px; font-size: 16px; }
+html.studio #ownerView .lock { background-color: #07051A; border-radius: 40px; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 0 0 8px #0A0914, 0 0 0 9px rgba(255,255,255,.1), 0 40px 70px -30px #000; margin: 9px; }
+html.studio #ownerView .lock-time { font-weight: 250; font-size: 72px; letter-spacing: -.05em; }
+html.studio #ownerView .notif { color: #0B0E1E; }
+html.studio #ownerView .door-stats b { font-weight: 200; font-size: 76px; line-height: .9; letter-spacing: -.055em; margin-right: 6px; }
+html.studio #ownerView .viewfinder { background-color: #07051A; border-radius: 30px; box-shadow: var(--n-edge); }
+html.studio #ownerView .vf-box i { border-color: var(--n-cyan); }
+html.studio #ownerView .vf-hint { color: #fff; }
+html.studio #ownerView .scan-result { border: 0; border-radius: 26px; padding: 20px; background: var(--n-glass); box-shadow: var(--n-edge); }
+html.studio #ownerView .scan-result.ok { background: linear-gradient(120deg, rgba(44,170,118,.6), rgba(6,40,30,.8)); }
+html.studio #ownerView .scan-result:is(.used, .bad) { background: linear-gradient(120deg, rgba(196,30,146,.62), rgba(48,4,38,.85)); }
+html.studio #ownerView .scan-result b { font-size: 22px; font-weight: 700; }
+html.studio #ownerView .scan-result span { color: var(--n-ink); }
+html.studio #ownerView .scan-result .s-ic { background: rgba(255,255,255,.2); color: #fff; }
+
+/* confirmations drop in at the top, clear of the buttons and pay bar at the bottom */
+html.studio #ownerView .toast.owner { top: 18px; bottom: auto; transform: translate(-50%, -16px); }
+html.studio #ownerView .toast.owner.on { transform: translate(-50%); }
+
+/* ---- the drawer floats in from the right ---- */
+html.studio #ownerView .drawer { top: 12px; right: 12px; bottom: 12px; width: min(430px, calc(100% - 24px)); padding: 24px; border: 0; border-radius: 30px; background: linear-gradient(160deg, rgba(255,255,255,.1), transparent 45%), var(--o-solid); box-shadow: var(--n-edge), 0 0 0 1px rgba(255,255,255,.06); }
+html.studio #ownerView .drawer-h p { margin-top: 6px; }
+html.studio #ownerView .sheet-backdrop { background: rgba(5,4,18,.6); }
+
+@media (max-width: 900px) {
+  html.studio #ownerView.on { grid-template-columns: minmax(0, 1fr); }
+  html.studio #ownerView .side { margin: 10px 12px 0; padding: 6px; border-radius: 999px; gap: 2px; }
+  html.studio #ownerView .nav { min-height: 44px; flex: none; }
+  html.studio #ownerView .main { padding: 24px 16px 80px; }
+  html.studio #ownerView .page-h h1 { font-size: 40px; }
+  html.studio #ownerView .page-h > div:first-child { flex-basis: 100%; }
+  html.studio #ownerView .crm td { padding: 0 !important; }
+  html.studio #ownerView .crm tbody tr:hover td { background: none; }
+  html.studio #ownerView .paybar { border-radius: 26px; padding: 14px 16px; }
+}
+@media (max-width: 560px) {
+  html.studio #ownerView .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.studio #ownerView .kpi { padding: 14px 16px !important; }
+  html.studio #ownerView .kpi b { font-size: 27px; }
+  html.studio #ownerView .panel { padding: 20px 18px; }
+  html.studio #ownerView .stat b { font-size: 27px; }
+  html.studio #ownerView .ch-x:not(.wf-x) { font-size: 10.5px; letter-spacing: -.03em; }
+  html.studio #ownerView :is(.seg, .tabs, .segs) button { min-height: 40px; }
+}
