@@ -41,7 +41,8 @@ eventsRouter.get(
   '/:slug',
   asyncRoute(async (req, res) => {
     const event = await prisma.event.findUnique({ where: { slug: req.params.slug }, ...publicEvent });
-    if (!event) return res.status(404).json({ error: 'Event not found' });
+    // Drafts (never published, or taken down) aren't public.
+    if (!event || event.status === 'draft') return res.status(404).json({ error: 'Event not found' });
     res.json(shapeEvent(event));
   })
 );

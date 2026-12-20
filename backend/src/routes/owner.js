@@ -164,6 +164,23 @@ ownerRouter.post(
   })
 );
 
+// Take a show down: back to draft, so fans no longer see it and it can be
+// published again. Only while nobody holds a ticket; a show with sales needs
+// a cancel with refunds instead.
+ownerRouter.post(
+  '/events/:id/unpublish',
+  requireOwner,
+  asyncRoute(async (req, res) => {
+    const ev = await prisma.event.findUnique({ where: { id: req.params.id }, include: { tiers: true, _count: { select: { tickets: true } } } });
+    if (!ev) return res.status(404).json({ error: 'Show not found' });
+    if (ev._count.tickets > 0 || ev.tiers.some((t) => t.soldCount > 0)) {
+      return res.status(409).json({ error: 'Tickets are already sold for this show, so it can\u2019t be taken down. It needs a cancel with refunds.' });
+    }
+    const event = await prisma.event.update({ where: { id: ev.id }, data: { status: 'draft' }, select: { id: true, slug: true, title: true, status: true } });
+    res.json({ event });
+  })
+);
+
 // ---- all events, drafts included (public /events hides drafts) ----
 ownerRouter.get(
   '/events',

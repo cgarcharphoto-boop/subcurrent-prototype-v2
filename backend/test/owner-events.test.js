@@ -133,3 +133,32 @@ describe('publishing the same show twice', () => {
     expect(res.body.tiers.map((t) => t.name)).toEqual(['Early', 'Door']);
   });
 });
+
+describe('taking a show down', () => {
+  const at = new Date(Date.now() + 7 * 86400000).toISOString();
+  const make = async (slug) => {
+    const r = await request(app).post('/owner/events').set('Authorization', `Bearer ${ownerToken}`)
+      .send({ title: 'Down', slug, startAt: at, doorsAt: at, tiers: [{ name: 'GA', priceCents: 1000, capacity: 10 }] });
+    await request(app).post(`/owner/events/${r.body.id}/publish`).set('Authorization', `Bearer ${ownerToken}`).send({});
+    return r.body;
+  };
+
+  it('hides a show with no tickets sold and keeps it as a draft', async () => {
+    const slug = `down-${Date.now()}`;
+    const ev = await make(slug);
+    expect((await request(app).get('/events')).body.some((e) => e.slug === slug)).toBe(true);
+    const res = await request(app).post(`/owner/events/${ev.id}/unpublish`).set('Authorization', `Bearer ${ownerToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.event.status).toBe('draft');
+    expect((await request(app).get('/events')).body.some((e) => e.slug === slug)).toBe(false);
+    expect((await request(app).get(`/events/${slug}/flyer`)).status).toBe(404);
+    expect((await request(app).get(`/events/${slug}`)).status).toBe(404);
+  });
+
+  it('refuses once a ticket is sold, and needs an owner', async () => {
+    const ev = await make(`sold-${Date.now()}`);
+    await prisma.tier.update({ where: { id: ev.tiers[0].id }, data: { soldCount: 1 } });
+    expect((await request(app).post(`/owner/events/${ev.id}/unpublish`).set('Authorization', `Bearer ${ownerToken}`)).status).toBe(409);
+    expect((await request(app).post(`/owner/events/${ev.id}/unpublish`).set('Authorization', `Bearer ${fanToken}`)).status).toBe(403);
+  });
+});

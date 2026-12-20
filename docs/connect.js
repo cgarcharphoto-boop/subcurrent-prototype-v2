@@ -612,7 +612,8 @@
         var gross = e.tiers.reduce(function (n, t) { return n + t.sold * t.priceCents; }, 0);
         return '<div class="card"><div class="kv"><b>' + esc(e.title) + '</b><span class="' + (e.status === 'draft' ? 'warn' : 'ok') + '">' + esc(e.status.replace('_', ' ')) + '</span></div>' +
           '<div class="kv"><span>' + sold + ' / ' + cap + ' sold</span><span>' + money(gross) + ' gross</span></div>' +
-          (e.status === 'draft' ? '<button class="b" style="margin-top:8px" data-sc="publish" data-v="' + esc(e.id) + '">Publish and notify all fans</button>' : '') + '</div>';
+          (e.status === 'draft' ? '<button class="b" style="margin-top:8px" data-sc="publish" data-v="' + esc(e.id) + '">Publish and notify all fans</button>'
+            : !sold && new Date(e.startAt) > new Date() ? '<button class="b g" style="margin-top:8px" data-sc="unpublish" data-v="' + esc(e.id) + '">Take it down</button>' : '') + '</div>';
       }).join('');
     }).catch(function (e) { var el = $('#sc-o-events'); if (el) el.innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; });
   }
@@ -622,6 +623,21 @@
       toast('Published ' + r.event.title + (sent != null ? '. Real push sent to ' + sent + ' device' + (sent === 1 ? '' : 's') + '.' : '.'));
       render();
     }).catch(function (e) { toast('Publish failed: ' + e.message, true); });
+  }
+  // Two taps: the first only arms the button, so a stray tap can't remove a show.
+  function unpublish(id, btn, after) {
+    if (btn && !btn.hasAttribute('data-armed')) {
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = 'Tap again to take it down';
+      setTimeout(function () { if (btn.isConnected) { btn.removeAttribute('data-armed'); btn.textContent = 'Take it down'; } }, 4000);
+      return Promise.resolve();
+    }
+    if (btn) btn.disabled = true;
+    return ownerApi('/owner/events/' + encodeURIComponent(id) + '/unpublish', { method: 'POST' }).then(function (r) {
+      liveShows = null;
+      toast('Took down ' + r.event.title + '. Fans no longer see it. It\u2019s saved as a draft, so you can publish it again.');
+      if (after) after(r);
+    }).catch(function (e) { if (btn) { btn.disabled = false; btn.removeAttribute('data-armed'); btn.textContent = 'Take it down'; } toast(e.message, true); });
   }
   function readFlyer(file) {
     if (!file) return;
@@ -1633,6 +1649,7 @@
     if (act === 'push') return enablePush();
     if (/^(crew-|night-report$|transfer$)/.test(act)) return onCrewClick(act, v, b);
     if (/^(bk-|tn-)/.test(act)) return onBooksClick(act, v, b);
+    if (act === 'unpublish') return unpublish(v, b, render);
     if (act === 'buy') {
       b.disabled = true;
       return buy($('#sc-ev').value, $('#sc-tier').value, Number($('#sc-qty').value), 'panel').then(function () { b.disabled = false; });
@@ -2437,6 +2454,7 @@
         return '<button class="tier t3" role="radio" data-scx-tier="' + esc(t.id) + '" aria-checked="' + (t.id === showPick.tier) + '"' + (open ? '' : ' aria-disabled="true"') + '><span><span class="t-name">' + esc(t.name) + '</span><br><span class="t-sub">' + (open ? t.remaining + ' left' : 'Sold out') + '</span></span><span class="t-price num">' + esc(money(t.priceCents).replace('.00', '')) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="qty"><span class="strong">Quantity</span><div class="stepper"><button data-scx-qty="-1" aria-label="One fewer">\u2212</button><b class="num" aria-live="polite">' + showPick.qty + '</b><button data-scx-qty="1" aria-label="One more">+</button></div></div></div>' +
+      (owner ? '<div class="scx-owner"><p class="small muted">You\u2019re signed in as owner.</p><button class="btn ghost sm" data-scx-down="' + esc(e.id) + '">Take it down</button></div>' : '') +
       '<div class="cta-bar"><button class="btn primary block t3" data-scx-buy' + (pick ? '' : ' disabled') + '>' + (pick ? 'Get tickets <span class="num">' + esc(total) + '</span>' : 'Sold out') + '</button></div></div>';
   }
   function closeShow() {
@@ -2462,7 +2480,7 @@
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    var t = e.target.closest('[data-scx-show], [data-scx-back], [data-scx-tier], [data-scx-qty], [data-scx-buy]');
+    var t = e.target.closest('[data-scx-show], [data-scx-back], [data-scx-tier], [data-scx-qty], [data-scx-buy], [data-scx-down]');
     if (!t) {
       // Any of the app's own buttons leaves the show page.
       if (showOpen && e.target.closest('#app [data-act]')) showOpen = null;
@@ -2471,6 +2489,7 @@
     e.preventDefault(); e.stopPropagation();
     if (t.hasAttribute('data-scx-show')) return openShow(t.getAttribute('data-scx-show'));
     if (t.hasAttribute('data-scx-back')) return closeShow();
+    if (t.hasAttribute('data-scx-down')) return unpublish(t.getAttribute('data-scx-down'), t, function () { closeShow(); });
     var ev = (liveShows || []).filter(function (x) { return x.slug === showOpen; })[0] || eventCache[showOpen];
     if (!ev) return;
     if (t.hasAttribute('data-scx-tier')) {
