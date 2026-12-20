@@ -56,8 +56,10 @@ model Artist {
   soundcloudUrl String?
   slots         LineupSlot[]
   bio           String?
-  accessCode    String?      @unique // the artist signs in with this code; the owner issues and rotates it
+  accessCode    String?      // the artist signs in with this code; the owner issues and rotates it (kept unique by the code that issues it)
   verified      Boolean      @default(false)
+
+  @@index([accessCode])
 }
 
 model Event {

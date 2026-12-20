@@ -248,7 +248,7 @@ artistAuthRouter.post(
   codeLimit,
   asyncRoute(async (req, res) => {
     const { code } = z.object({ code: z.string().trim().min(6).max(40) }).parse(req.body);
-    const a = await prisma.artist.findUnique({ where: { accessCode: code.toUpperCase() } });
+    const a = await prisma.artist.findFirst({ where: { accessCode: code.toUpperCase() } });
     if (!a) return res.status(401).json({ error: 'That code doesn’t match an artist. Ask the Subcurrent team for yours.' });
     const token = sign({ sub: a.id, kind: 'artist', c: hash(a.accessCode) });
     res.json({ token, artist: shapeArtist(a) });
@@ -416,7 +416,9 @@ artistAdminRouter.get(
 artistAdminRouter.post(
   '/:id/code',
   asyncRoute(async (req, res) => {
-    const code = newCode();
+    // About a trillion possible codes, but never hand out one that's already in use.
+    let code = newCode();
+    for (let i = 0; i < 5 && (await prisma.artist.findFirst({ where: { accessCode: code }, select: { id: true } })); i++) code = newCode();
     const a = await prisma.artist.update({ where: { id: req.params.id }, data: { accessCode: code, verified: true } }).catch(() => null);
     if (!a) throw httpError(404, 'Artist not found');
     res.json({ artist: shapeArtist(a), code });
