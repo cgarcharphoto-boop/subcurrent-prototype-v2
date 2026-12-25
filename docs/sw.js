@@ -1,7 +1,7 @@
 // Minimal app-shell service worker — just enough to make the site installable.
 // Network-first for HTML (this is under active development, don't trap people
 // on a stale build), cache fallback for offline / flaky connections.
-const CACHE = 'subcurrent-shell-v11';
+const CACHE = 'subcurrent-shell-v12';
 const SHELL = ['./', './index.html', './connect.js', './scx.js', './scx.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', (e) => {
@@ -47,6 +47,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
         return res;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });

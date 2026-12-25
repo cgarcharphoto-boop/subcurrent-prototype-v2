@@ -39,7 +39,7 @@ export async function charge({ amountCents, currency = 'usd', description, idemp
 // ---- Stripe Checkout: the fan types their own card on Stripe's page ----
 // Order details ride in session metadata, so fulfillment needs nothing but
 // the session id (from the webhook or the fan's return to the app).
-export async function createCheckout({ orderId, fanId, eventId, tierId, tierName, eventTitle, unitCents, feeEachCents = 0, qty, holderName, email, smsOptIn, emailOptIn, successUrl, cancelUrl }) {
+export async function createCheckout({ orderId, fanId, eventId, tierId, tierName, eventTitle, unitCents, feeEachCents = 0, qty, holderName, email, smsOptIn, emailOptIn, successUrl, cancelUrl, policyBase }) {
   const stripe = await getStripe();
   const line_items = [{ quantity: qty, price_data: { currency: 'usd', unit_amount: unitCents, product_data: { name: `${eventTitle}: ${tierName}` } } }];
   if (feeEachCents > 0) line_items.push({ quantity: qty, price_data: { currency: 'usd', unit_amount: feeEachCents, product_data: { name: 'Service fee' } } });
@@ -54,6 +54,7 @@ export async function createCheckout({ orderId, fanId, eventId, tierId, tierName
       client_reference_id: orderId,
       success_url: successUrl,
       cancel_url: cancelUrl,
+      ...(policyBase ? { custom_text: { submit: { message: `By paying you agree to the [Terms](${policyBase}/terms) and [Refund policy](${policyBase}/refunds).` } } } : {}),
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
     },
     { idempotencyKey: `checkout-${orderId}` }

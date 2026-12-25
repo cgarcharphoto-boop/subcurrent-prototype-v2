@@ -65,7 +65,10 @@ export async function reconcileShow(eventId, { stripeCheck = true } = {}) {
       issues.push(issue('refund_live_tickets', 'error', `Order ${short(o.id)} refunded but ${live.length} ticket${live.length === 1 ? '' : 's'} still scan`,
         'Voiding them stops a refunded ticket getting in.', { orderId: o.id, fix: { action: 'void_tickets', orderId: o.id, label: 'Void the tickets', safe: true } }));
     }
-    if (o.status === 'pending' && now - o.createdAt.getTime() > STALE_PENDING_MS) {
+    if (o.status === 'pending' && o.refundReason) {
+      issues.push(issue('refund_owed', 'error', `Order ${short(o.id)} was paid but its refund hasn’t gone through`,
+        `${o.refundReason}. Stripe retries by itself for a few days; if this stays here, refund the payment in the Stripe dashboard.`, { orderId: o.id }));
+    } else if (o.status === 'pending' && now - o.createdAt.getTime() > STALE_PENDING_MS) {
       issues.push(issue('stale_pending', 'info', `Checkout ${short(o.id)} never finished`,
         'The fan left Stripe without paying. Marking it failed keeps the order list clean; no money moved.', { orderId: o.id, fix: { action: 'expire_order', orderId: o.id, label: 'Mark failed', safe: true } }));
     }
@@ -202,7 +205,7 @@ export async function applyFix(eventId, fix) {
       return `Voided ${r.count} ticket${r.count === 1 ? '' : 's'}`;
     }
     case 'expire_order': {
-      const r = await prisma.order.updateMany({ where: { id: fix.orderId, status: 'pending' }, data: { status: 'failed' } });
+      const r = await prisma.order.updateMany({ where: { id: fix.orderId, status: 'pending', refundReason: null }, data: { status: 'failed' } });
       return r.count ? 'Marked the checkout failed' : 'Already settled';
     }
     case 'mark_refunded': {

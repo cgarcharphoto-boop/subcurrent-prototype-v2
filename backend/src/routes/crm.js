@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireOwner } from '../middleware/auth.js';
+import { csvCell } from '../services/csv.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { shapeContact, syncAll, upsertContact, refreshContact, normEmail, normPhone, parseTags, lifecycle, rfm } from '../services/crm.js';
 import { sendSms, smsLive } from '../services/sms.js';
@@ -326,13 +327,9 @@ crmRouter.get(
   '/export.csv',
   asyncRoute(async (req, res) => {
     const rows = filtered(await allShaped(), req.query);
-    const cell = (v) => {
-      const s = String(v ?? '');
-      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    };
     const head = ['Name', 'Email', 'Phone', 'Stage', 'Score', 'Orders', 'Tickets', 'Shows', 'Spend', 'Favorite artist', 'Source', 'Tags', 'Email opt-in', 'SMS opt-in', 'Last seen', 'First seen'];
     const lines = rows.map((c) => [c.name, c.email, c.phone, c.stage, c.rfm.score, c.ordersCount, c.ticketsCount, c.showsAttended, (c.spendCents / 100).toFixed(2), c.favoriteArtist, c.source, c.tags.join('; '), c.emailOptIn ? 'yes' : 'no', c.smsOptIn ? 'yes' : 'no', c.lastSeenAt ? new Date(c.lastSeenAt).toISOString().slice(0, 10) : '', new Date(c.firstSeenAt).toISOString().slice(0, 10)]);
-    res.type('text/csv').attachment('subcurrent-contacts.csv').send([head, ...lines].map((r) => r.map(cell).join(',')).join('\n') + '\n');
+    res.type('text/csv').attachment('subcurrent-contacts.csv').send([head, ...lines].map((r) => r.map(csvCell).join(',')).join('\n') + '\n');
   })
 );
 

@@ -36,6 +36,11 @@ export const env = {
   publicBaseUrl: (process.env.PUBLIC_BASE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/api` : '')).replace(/\/$/, ''),
 };
 
+// Shared demo sign-ins (the "Alex R." fan and the walk-in crew phone) let anyone
+// in without an account. Fine for showing the prototype; off as soon as real
+// cards are being charged. DEMO_LOGINS=on|off overrides.
+env.demoLogins = process.env.DEMO_LOGINS ? process.env.DEMO_LOGINS === 'on' : !/^[sr]k_live_/.test(env.stripeSecretKey);
+
 if (env.jwtSecret === 'dev-only-insecure-secret-change-me' && process.env.NODE_ENV === 'production') {
   throw new Error('Refusing to start in production with the default JWT_SECRET. Set a real one.');
 }

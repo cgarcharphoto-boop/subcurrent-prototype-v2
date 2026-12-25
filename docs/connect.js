@@ -210,7 +210,9 @@
   // ---------- storage ----------
   function load(k) { try { return JSON.parse(localStorage.getItem('sc_' + k) || 'null'); } catch (e) { return null; } }
   function save(k, v) { try { v == null ? localStorage.removeItem('sc_' + k) : localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch (e) {} }
-  var fan = load('fan');     // { token, name, email, demo }
+  var fan = load('fan');     // { token, name, email, demo } where demo means a guest who hasn't signed up
+  // Older visits shared one demo account; start those phones on a private one.
+  if (fan && fan.demo && !fan.guest) { fan = null; save('fan', null); }
   var owner = load('owner'); // { token, name, role }
 
   // ---------- api ----------
@@ -231,25 +233,24 @@
       });
   }
 
-  function demoFan() {
-    return api('/auth/fan/demo', { method: 'POST' }).then(function (d) {
-      fan = { token: d.token, name: d.fan.name, email: d.fan.email, demo: true };
+  var guestReq = null; // one account per phone, even when several calls ask at once
+  function guestFan() {
+    if (!guestReq) guestReq = api('/auth/fan/guest', { method: 'POST' }).then(function (d) {
+      fan = { token: d.token, name: d.fan.name, email: null, demo: true, guest: true };
       save('fan', fan);
       return fan;
-    });
+    }).finally(function () { guestReq = null; });
+    return guestReq;
   }
-  function ensureFan() { return fan ? Promise.resolve(fan) : demoFan(); }
+  function ensureFan() { return fan ? Promise.resolve(fan) : guestFan(); }
 
-  // Fan call with one recovery: the demo backend's database resets on cold
-  // start, which invalidates stored demo identities. Re-issue and retry once.
+  // A guest whose session is gone gets a new one, once. Only on 401: their
+  // tickets live on that account, so a passing server error must not replace it.
   function fanApi(path, opts) {
     return ensureFan().then(function (f) {
       return api(path, opts, f.token).catch(function (e) {
-        if (f.demo && (e.status === 401 || e.status === 500)) {
-          return demoFan().then(function (f2) { return api(path, opts, f2.token); });
-        }
-        if (!f.demo && e.status === 500) {
-          throw new Error('The demo server restarted and cleared accounts. Sign up again.');
+        if (f.demo && e.status === 401) {
+          return guestFan().then(function (f2) { return api(path, opts, f2.token); });
         }
         throw e;
       });
@@ -271,6 +272,7 @@
 
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function legal(page, text) { return '<a href="/' + page + '" target="_blank" rel="noopener">' + text + '</a>'; }
   function money(c) { return '$' + (c / 100).toFixed(c % 100 ? 2 : 0); }
   function when(d) { try { return new Date(d).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -409,11 +411,12 @@
       return '<h3>Account</h3><div class="card"><div class="kv"><span>' + esc(fan.name) + '</span><span class="muted">' + esc(fan.email) + '</span></div></div>' +
         '<button class="b g" data-sc="fan-logout">Sign out</button>';
     }
-    return '<h3>Account</h3><p class="muted">' + (fan ? 'Using the demo fan, Alex R. ' : '') + 'Sign in or create a real account. Purchases are saved to it.</p>' +
+    return '<h3>Account</h3><p class="muted">' + 'You\u2019re browsing as a guest. Sign up to keep your tickets if you change phones; anything you\u2019ve bought comes with you.</p>' +
       '<input id="sc-f-name" placeholder="Name (sign up only)" autocomplete="name">' +
       '<input id="sc-f-email" type="email" placeholder="Email" autocomplete="email">' +
       '<input id="sc-f-pass" type="password" placeholder="Password, 8+ characters" autocomplete="current-password">' +
-      '<div class="row"><button class="b" data-sc="fan-login">Sign in</button><button class="b g" data-sc="fan-signup">Sign up</button></div>';
+      '<div class="row"><button class="b" data-sc="fan-login">Sign in</button><button class="b g" data-sc="fan-signup">Sign up</button></div>' +
+      '<p class="muted">Signing up means you agree to the ' + legal('terms', 'Terms') + ' and ' + legal('privacy', 'Privacy policy') + '.</p>';
   }
 
   function renderTickets() {
@@ -485,7 +488,7 @@
     var ph = $('#scx-phone'), sm = $('#scx-sms'), em = $('#scx-email');
     if (!ph) return;
     stayInLoop = { phone: ph.value.trim(), sms: sm ? sm.checked : false, email: em ? em.checked : false };
-    save('loop', stayInLoop);
+    save('loop2', stayInLoop);
   }
   function buy(slug, tierId, qty, source, contact) {
     return ensureFan().then(function (f) {
@@ -1276,7 +1279,7 @@
       '<select id="sc-p-show"><option value="">No show tagged</option>' + Object.keys(SLUG_TITLE).map(function (k) { return '<option value="' + k + '">' + esc(SLUG_TITLE[k]) + '</option>'; }).join('') + '</select>' +
       (asTeam ? '<label class="ck"><input type="checkbox" id="sc-p-team" checked> Post as Subcurrent (owner)</label><label class="ck"><input type="checkbox" id="sc-p-pin"> Pin to top</label><label class="ck"><input type="checkbox" id="sc-p-push"> Send push to all fans</label>' : '') +
       '<button class="b" data-sc="post">Post</button>' +
-      '<p class="muted">' + (asTeam ? 'With the box checked, posts and comments go out as Subcurrent. Uncheck it to post as ' + esc(fan ? fan.name : 'the demo fan') + '.' : (!fan || fan.demo ? 'Posting as the demo fan, Alex R. Sign in on the Tickets tab to post as yourself.' : 'Posting as ' + esc(fan.name) + '.')) +
+      '<p class="muted">' + (asTeam ? 'With the box checked, posts and comments go out as Subcurrent. Uncheck it to post as ' + esc(fan ? fan.name : 'a guest') + '.' : (!fan || fan.demo ? 'Posting as a guest. Sign in on the Tickets tab to post as yourself.' : 'Posting as ' + esc(fan.name) + '.')) +
       ' Posts that look like ticket resale wait for the team to review them.</p>';
   }
   function saveDraftFields() {
@@ -1410,7 +1413,7 @@
       '<button class="b' + (msgView === 'fans' ? '' : ' g') + '" data-sc="msgview" data-v="fans" aria-selected="' + (msgView === 'fans') + '">Fans' + (dmUnread ? ' (' + dmUnread + ')' : '') + '</button></div>';
     if (msgView === 'fans') return renderDms(seg);
     body(seg + '<p class="muted">Questions about tickets, entry, or the shows. The team answers from the owner portal.' +
-      (!fan || fan.demo ? ' You are the demo fan, Alex R. Sign in on the Tickets tab to message as yourself.' : '') + '</p>' +
+      (!fan || fan.demo ? ' You\u2019re a guest. Sign in on the Tickets tab to message as yourself.' : '') + '</p>' +
       '<div class="chat" id="sc-chat">Loading…</div>' +
       '<div class="row"><input id="sc-m-in" maxlength="2000" placeholder="Write a message"><button class="b" style="flex:.35" data-sc="sendmsg">Send</button></div>');
     loadChat();
@@ -1674,11 +1677,11 @@
       if (signup) payload.name = val('sc-f-name');
       if (signup && !payload.name) return toast('Add your name to sign up.', true);
       b.disabled = true;
-      return api(signup ? '/auth/fan/signup' : '/auth/fan/login', { method: 'POST', body: payload })
+      return api(signup ? '/auth/fan/signup' : '/auth/fan/login', { method: 'POST', body: payload }, fan && fan.guest ? fan.token : null)
         .then(function (d) { fan = { token: d.token, name: d.fan.name, email: d.fan.email, demo: false }; save('fan', fan); toast((signup ? 'Account created. ' : '') + 'Signed in as ' + d.fan.name + '.'); render(); })
         .catch(function (err) { b.disabled = false; toast(err.status === 400 ? 'Check the email, and use a password of 8 or more characters.' : err.message, true); });
     }
-    if (act === 'fan-logout') { fan = null; save('fan', null); teamUnreadFan = 0; dmUnread = 0; dmWith = null; badge(); toast('Signed out. Back to the demo fan.'); return render(); }
+    if (act === 'fan-logout') { fan = null; save('fan', null); teamUnreadFan = 0; dmUnread = 0; dmWith = null; badge(); toast('Signed out. Browsing as a guest.'); return render(); }
     if (act === 'owner-login') {
       b.disabled = true;
       return api('/auth/owner/login', { method: 'POST', body: { email: val('sc-o-email'), password: $('#sc-o-pass').value } })
@@ -2142,8 +2145,30 @@
 
   // Replace the app's simulated "N left" with real remaining counts whenever
   // the checkout sheet renders.
+  // The app's own checkout sheet works out a sample fee. Show what the server
+  // will charge, and the terms, before the fan taps pay.
+  function syncSheetPrice() {
+    var pay = document.querySelector('#sheet [data-act="pay"][data-v]');
+    if (!pay) return;
+    var slug = EVENT_SLUG[pay.getAttribute('data-v')];
+    var rows = document.querySelectorAll('#sheet .rows > div');
+    if (!slug || rows.length < 3 || rows[0].hasAttribute('data-sc-priced')) return;
+    var m = rows[0].textContent.match(/^\s*(\d+)\s*\u00d7\s*(.+?)\s*\$[\d.,]+\s*$/);
+    if (!m) return;
+    rows[0].setAttribute('data-sc-priced', '1');
+    var stack = pay.closest('.pay-stack');
+    if (stack) stack.insertAdjacentHTML('beforebegin', '<p class="small muted scx-legal">Paying means you agree to the ' + legal('terms', 'Terms') + ' and ' + legal('refunds', 'Refund policy') + '.</p>');
+    getEvent(slug).then(function (ev) {
+      var tier = ev.tiers.filter(function (t) { return t.name === m[2]; })[0];
+      if (!tier) return;
+      var qty = Number(m[1]), sum = [tier.priceCents * qty, tier.feeEachCents * qty];
+      [sum[0], sum[1], sum[0] + sum[1]].forEach(function (c, i) { var n = rows[i].querySelector('.num'); if (n) n.textContent = '$' + (c / 100).toFixed(2); });
+    }).catch(function () { rows[0].removeAttribute('data-sc-priced'); });
+  }
+
   function syncSheetInventory() {
     if (!health) return;
+    syncSheetPrice();
     var cta = document.querySelector('[data-act="checkout"][data-v]');
     var tiers = document.querySelectorAll('[data-act="tier"]');
     if (!cta || !tiers.length) return;
@@ -2355,7 +2380,7 @@
   // portal come from /events: they lead the rail, "Coming up" and the top card,
   // and open a real show page with the flyer, lineup and checkout.
   var liveShows = null, liveShowsAt = 0, showOpen = null, showPick = { tier: null, qty: 1 };
-  var stayInLoop = load('loop') || { phone: '', sms: true, email: true };
+  var stayInLoop = load('loop2') || { phone: (load('loop') || {}).phone || '', sms: false, email: false }; // opt-ins start off: consent has to be the fan's own tick
   function upcomingShows() {
     if (liveShows && Date.now() - liveShowsAt < 60000) return Promise.resolve(liveShows);
     return api('/events').then(function (list) {
@@ -2441,6 +2466,7 @@
   function paintShow(e) {
     var body = document.getElementById('appBody');
     if (!body) return;
+    eventCache[e.slug] = e; // the page's buttons look the show up here; one opened by link isn't in liveShows
     var img = flyerSrc(e), tiers = e.tiers, pick = tiers.filter(function (t) { return t.id === showPick.tier; })[0];
     var where = e.venueAddr ? ['<b>' + esc(e.venueName || 'The venue') + '</b>', esc(e.venueAddr)]
       : e.revealMode === 'timed' && e.dropAt ? ['<b>Secret spot</b>', 'Location drops ' + esc(mtz(e.dropAt, { weekday: 'short', month: 'short', day: 'numeric' }) + ' at ' + clock(e.dropAt)) + ', to ticket holders']
@@ -2448,7 +2474,7 @@
     var feeEach = pick ? pick.feeEachCents || 0 : 0;
     var total = pick ? money((pick.priceCents + feeEach) * showPick.qty).replace('.00', '') : '';
     var cancelled = e.status === 'cancelled';
-    body.innerHTML = '<div id="scx-show">' +
+    body.innerHTML = '<div id="scx-show" data-slug="' + esc(e.slug) + '">' +
       '<div class="topbar"><button class="icon-btn" data-scx-back aria-label="Back to Afters">' + ICON.back + '</button><span class="topbar-t">' + esc(e.title) + '</span></div>' +
       (cancelled ? '<div class="scx-cancel" role="status"><b>This show is cancelled.</b><span>' + esc(e.cancelReason || 'Sorry, it can\u2019t go ahead.') + ' Every ticket was refunded in full to the card that paid.</span></div>' : '') +
       (img ? '<div class="flyer flyer-art scx-flyer" role="img" aria-label="' + esc(e.title) + ' flyer"><img alt="" src="' + esc(img) + '"></div>'
@@ -2469,7 +2495,8 @@
         '<div class="scx-loop"><p class="strong">Stay in the loop</p>' +
         '<input class="input" id="scx-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone, for show-day texts (optional)" value="' + esc(stayInLoop.phone) + '">' +
         '<label class="scx-check"><input type="checkbox" id="scx-sms"' + (stayInLoop.sms ? ' checked' : '') + '> Text me about lineups and location drops</label>' +
-        '<label class="scx-check"><input type="checkbox" id="scx-email"' + (stayInLoop.email ? ' checked' : '') + '> Email me about new shows</label></div>' : '') + '</div>' +
+        '<label class="scx-check"><input type="checkbox" id="scx-email"' + (stayInLoop.email ? ' checked' : '') + '> Email me about new shows</label></div>' +
+        '<p class="small muted scx-legal">Buying means you agree to the ' + legal('terms', 'Terms') + ' and ' + legal('refunds', 'Refund policy') + '. Tickets aren\u2019t refundable unless the show is cancelled or moved.</p>' : '') + '</div>' +
       '<div id="scx-extra"></div>' +
       (owner ? '<div class="scx-owner"><p class="small muted">You\u2019re signed in as owner.</p><button class="btn ghost sm" data-scx-down="' + esc(e.id) + '">Take it down</button></div>' : '') +
       '<div class="cta-bar"><button class="btn primary block t3" data-scx-buy' + (pick && !cancelled ? '' : ' disabled') + '>' + (cancelled ? 'Cancelled' : pick ? 'Get tickets <span class="num">' + esc(total) + '</span>' : 'Sold out') + '</button></div></div>';
@@ -2505,6 +2532,10 @@
       return;
     }
     e.preventDefault(); e.stopPropagation();
+    // Dismissing the welcome sheet over a shared show link clears showOpen but
+    // leaves the page up; without this its buttons would do nothing.
+    var page = t.closest('#scx-show');
+    if (page && !showOpen) showOpen = page.getAttribute('data-slug');
     if (t.hasAttribute('data-scx-show')) return openShow(t.getAttribute('data-scx-show'));
     if (t.hasAttribute('data-scx-back')) return closeShow();
     if (t.hasAttribute('data-scx-down')) return unpublish(t.getAttribute('data-scx-down'), t, function () { closeShow(); });
@@ -2548,7 +2579,7 @@
         showOpen: function () { return showOpen; }, leaveShow: function () { showOpen = null; },
       };
       var scx = document.createElement('script');
-      scx.src = 'scx.js?v=1';
+      scx.src = 'scx.js?v=2';
       document.head.appendChild(scx);
       var syncQueued = false;
       new MutationObserver(function () {

@@ -72,7 +72,7 @@ async function run(browser, name, url, { deep }) {
     log(health.ok === true, `[${name}] API health`, Object.entries(health.integrations || {}).filter(([, v]) => v).map(([k]) => k).join(', ') + ' live');
     const events = await (await context.request.get(apiBase + '/events')).json();
     log(Array.isArray(events) && events.length > 0, `[${name}] API lists shows`, `${events.length} show(s)`);
-    const demo = await (await context.request.post(apiBase + '/auth/fan/demo')).json();
+    const demo = await (await context.request.post(apiBase + '/auth/fan/guest')).json();
     const me = await context.request.get(apiBase + '/events/current/me', { headers: { Authorization: `Bearer ${demo.token}` } });
     log(me.ok(), `[${name}] API fan intent (going/giveaway) answers`, `HTTP ${me.status()}`);
     const pnl = await context.request.get(apiBase + '/owner/books/pnl');

@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { refund as stripeRefund } from './payments.js';
+import { giveBackSeats } from './seats.js';
 import { notifyFan } from './push.js';
 import { touchFan, crmSafe, upsertContact, refreshContact } from './crm.js';
 
@@ -35,8 +36,7 @@ export async function refundOrder(orderId, { keepFee = false, reason = 'Refunded
     if (live.length) await tx.ticket.updateMany({ where: { id: { in: live.map((t) => t.id) } }, data: { voidedAt: now } });
     const tierId = order.tierId || (await tierFor(tx, order, live));
     if (seats && tierId) {
-      const tier = await tx.tier.findUnique({ where: { id: tierId } });
-      if (tier) await tx.tier.update({ where: { id: tierId }, data: { soldCount: Math.max(0, tier.soldCount - seats) } });
+      await giveBackSeats(tx, tierId, seats);
     }
   });
   if (order.fanId) {

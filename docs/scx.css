@@ -153,3 +153,7 @@
 .scx-acard b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .scx-ap { margin: 10px 16px; }
 #scx-dash .pf-stats { margin: 8px 16px; }
+
+/* terms line by the buy button */
+.scx-legal { margin-top: 12px; line-height: 1.5; }
+.scx-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

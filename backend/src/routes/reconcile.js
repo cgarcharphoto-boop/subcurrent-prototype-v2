@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireOwner } from '../middleware/auth.js';
+import { csvCell } from '../services/csv.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { reconcileShow, runReconciliation, applyFix, autoReconcile } from '../services/reconcile.js';
 
@@ -140,11 +141,7 @@ reconcileRouter.get(
       ['Status', r.status === 'balanced' ? 'Balanced' : 'Needs review'],
       ...r.issues.map((i) => [i.severity, i.title]),
     ];
-    const cell = (v) => {
-      const s = String(v ?? '');
-      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    };
-    res.type('text/csv').attachment(`settlement-${r.event.slug}.csv`).send(rows.map((row) => row.map(cell).join(',')).join('\n') + '\n');
+    res.type('text/csv').attachment(`settlement-${r.event.slug}.csv`).send(rows.map((row) => row.map(csvCell).join(',')).join('\n') + '\n');
   })
 );
 

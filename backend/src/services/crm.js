@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { isGuestEmail } from './guests.js';
 
 // The CRM fills itself: app sign-ups, checkout, box-office sales, door
 // check-ins and partner imports all land here. One person is one contact,
@@ -131,7 +132,7 @@ export async function touchFan(fanId, extra = {}) {
   return crmSafe(async () => {
     const fan = fanId ? await prisma.fan.findUnique({ where: { id: fanId } }) : null;
     const c = await upsertContact({
-      fanId: fan?.id, email: extra.email || fan?.email, phone: extra.phone || fan?.phone, name: extra.name || fan?.name,
+      fanId: fan?.id, email: extra.email || (isGuestEmail(fan?.email) ? null : fan?.email), phone: extra.phone || fan?.phone, name: extra.name || (isGuestEmail(fan?.email) ? null : fan?.name),
       source: extra.source || (fan ? 'app' : 'checkout'), sourceDetail: extra.sourceDetail,
       emailOptIn: extra.emailOptIn, smsOptIn: extra.smsOptIn || fan?.smsOptIn,
     });
@@ -144,7 +145,8 @@ export async function touchFan(fanId, extra = {}) {
 export async function syncAll() {
   let added = 0;
   const before = await prisma.contact.count();
-  const fans = await prisma.fan.findMany({ select: { id: true, email: true, phone: true, name: true, smsOptIn: true, createdAt: true } });
+  // Guests join the CRM when they buy (touchFan), with the details they gave Stripe.
+  const fans = await prisma.fan.findMany({ where: { passwordHash: { not: 'guest' } }, select: { id: true, email: true, phone: true, name: true, smsOptIn: true, createdAt: true } });
   for (const f of fans) {
     const c = await upsertContact({ fanId: f.id, email: f.email, phone: f.phone, name: f.name, source: 'app', smsOptIn: f.smsOptIn });
     if (c) await refreshContact(c.id);

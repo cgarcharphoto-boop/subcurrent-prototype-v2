@@ -59,6 +59,7 @@ function crewToken(key, name, dept) {
 // two phones can actually talk to each other on the walkie.
 const DEMO_CREW = [['Jules', 'door'], ['Marco', 'sec'], ['Priya', 'prod'], ['Dee', 'bar'], ['Kai', 'light'], ['Rosa', 'ops'], ['Theo', 'door'], ['Nia', 'sec']];
 crewRouter.post('/demo', (req, res) => {
+  if (!env.demoLogins) return res.status(403).json({ error: 'Join with the crew code from your owner.' });
   if (req.body?.as === 'random') {
     const [name, dept] = DEMO_CREW[crypto.randomInt(DEMO_CREW.length)];
     return res.json({ token: crewToken('demo-' + crypto.randomBytes(5).toString('hex'), name, dept), crew: { name, dept } });

@@ -5,6 +5,7 @@ import request from 'supertest';
 // valid only when it equals 'good'.
 const sessions = new Map();
 const refunds = [];
+let stripeDown = false;
 vi.mock('stripe', () => ({
   default: class {
     checkout = {
@@ -20,7 +21,7 @@ vi.mock('stripe', () => ({
         },
       },
     };
-    refunds = { create: async (p) => refunds.push(p.payment_intent) };
+    refunds = { create: async (p) => { if (stripeDown) throw new Error('Stripe is down'); refunds.push(p.payment_intent); return { id: 're_1' }; } };
     webhooks = {
       constructEvent: (raw, sig) => {
         if (sig !== 'good') throw new Error('bad sig');
@@ -96,6 +97,27 @@ describe('Stripe Checkout', () => {
     expect(late.body.status).toBe('refunded');
     expect(refunds).toContain('pi_' + r2.body.sessionId);
     expect((await prisma.tier.findUnique({ where: { id: tier.id } })).soldCount).toBe(3);
+  });
+
+  const hook = (id) => request(app).post('/webhooks/stripe').set('stripe-signature', 'good').set('Content-Type', 'application/json')
+    .send(JSON.stringify({ type: 'checkout.session.completed', data: { object: sessions.get(id) } }));
+
+  it('refunds a payment that lands after the show was cancelled, retrying if Stripe is down', async () => {
+    const ev = await prisma.event.create({ data: { title: 'Doomed', slug: `doomed-${Date.now()}`, status: 'on_sale', startAt: new Date(), doorsAt: new Date(), tiers: { create: [{ name: 'GA', priceCents: 1000, capacity: 5 }] } }, include: { tiers: true } });
+    const r = await request(app).post('/tickets/checkout').set('Authorization', `Bearer ${fanToken}`).send({ eventId: ev.id, tierId: ev.tiers[0].id, qty: 1, holderName: 'x' });
+    await prisma.event.update({ where: { id: ev.id }, data: { status: 'cancelled' } });
+    pay(r.body.sessionId);
+    stripeDown = true;
+    expect((await hook(r.body.sessionId)).status).toBe(500);
+    const owed = await prisma.order.findUnique({ where: { id: r.body.orderId } });
+    expect(owed).toMatchObject({ status: 'pending', refundedCents: 0 });
+    expect(owed.refundReason).toMatch(/cancelled/);
+    stripeDown = false;
+    await prisma.event.update({ where: { id: ev.id }, data: { status: 'on_sale' } }); // still a refund, never tickets
+    expect((await hook(r.body.sessionId)).status).toBe(200);
+    expect((await prisma.order.findUnique({ where: { id: r.body.orderId } })).status).toBe('refunded');
+    expect(refunds).toContain('pi_' + r.body.sessionId);
+    expect(await prisma.ticket.count({ where: { orderId: r.body.orderId } })).toBe(0);
   });
 
   it('won\'t show one fan another fan\'s checkout', async () => {

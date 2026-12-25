@@ -17,6 +17,12 @@ Each one turns on when its env vars are set; until then it is simulated and repo
 - Stripe: fans pay on Stripe Checkout (`POST /tickets/checkout`). Tickets are issued by `fulfillCheckout`, from the webhook `/webhooks/stripe` or the fan's return (`GET /tickets/checkout/:id`), exactly once; a sold-out tier refunds. set-keys.sh registers the webhook and stores `STRIPE_WEBHOOK_SECRET`. The older `/tickets/purchase` (server-side test card) is the fallback when no webhook secret is set.
 - Anthropic: flyer reading and the night recap; model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`).
 
+## Sign-in without an account
+- Visitors get a private guest account (`POST /auth/fan/guest`); signing up or in brings its tickets along. Never put buyers on a shared account.
+- Shared demo sign-ins (`/auth/fan/demo`, `/crew/demo`) switch off by themselves with a live Stripe key. `DEMO_LOGINS=on|off` overrides.
+- Seats: change `soldCount` only through `services/seats.js`, which can't oversell.
+- Policies: `docs/terms.html`, `docs/refunds.html`, `docs/privacy.html`. If refund behaviour changes in code, change the page too.
+
 ## Tests
 - Backend: `cd backend && npm test` (vitest). On this Mac, first run `npm i --no-save @rolldown/binding-darwin-arm64`.
 - End to end: `npm test -- https://subcurrent-prototype-v2.vercel.app` (Playwright smoke test in `tests/smoke.mjs`).

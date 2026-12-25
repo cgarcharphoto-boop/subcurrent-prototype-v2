@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import jwt from 'jsonwebtoken';
 import { env } from './env.js';
 import { authRouter } from './routes/auth.js';
 import { eventsRouter } from './routes/events.js';
@@ -29,6 +30,10 @@ import { flyerAiLive } from './services/flyerAI.js';
 import { pushConfigured } from './services/push.js';
 
 export const app = express();
+
+// Vercel is the one proxy in front of us. Without this every visitor looks like
+// the same address and shares one rate limit.
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
@@ -60,9 +65,30 @@ app.use(express.json({ limit: '8mb' })); // flyer photos ride in as base64
 app.use(morgan(process.env.NODE_ENV === 'test' ? 'tiny' : 'dev'));
 
 // Generous overall ceiling plus a tight one on auth to blunt credential stuffing.
-app.use(rateLimit({ windowMs: 60_000, max: 300 }));
+// Signed-in people are counted by account, because a whole venue can share one
+// Wi-Fi address on show night. Counters live in each server instance.
+const who = (req) => {
+  const h = req.headers.authorization || '';
+  if (h.startsWith('Bearer ')) {
+    try {
+      const p = jwt.verify(h.slice(7), env.jwtSecret);
+      return `${p.kind}:${p.sub}`;
+    } catch { /* bad token: count by address */ }
+  }
+  return req.ip;
+};
+app.use(rateLimit({ windowMs: 60_000, max: 300, keyGenerator: who }));
 // Tight limit only where passwords are checked or accounts are created.
 const credentialLimit = rateLimit({ windowMs: 60_000, max: 20 });
+// And per account being tried, however many addresses the guesses come from.
+const accountLimit = rateLimit({
+  windowMs: 15 * 60_000, max: 10, skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.baseUrl + ':' + String(req.body?.email || req.ip).trim().toLowerCase(),
+  message: { error: 'Too many tries. Wait 15 minutes and try again.' },
+});
+app.use(['/auth/fan/login', '/auth/owner/login'], accountLimit);
+// Roomier: a full venue opening the app for the first time shares one address.
+app.use('/auth/fan/guest', rateLimit({ windowMs: 60_000, max: 150 }));
 app.use(['/auth/fan/login', '/auth/fan/signup', '/auth/fan/demo', '/auth/owner/login', '/auth/owner/password', '/crew/demo'], credentialLimit);
 
 app.get('/health', (req, res) =>

@@ -5,6 +5,7 @@ import { requireOwner } from '../middleware/auth.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { quote, venueFee } from '../services/fees.js';
 import { refundOrder, cancelShow } from '../services/refunds.js';
+import { takeSeats } from '../services/seats.js';
 import { newQrSecret } from '../services/tickets.js';
 import { notifyFan } from '../services/push.js';
 import { moveDoor } from '../services/door.js';
@@ -129,8 +130,7 @@ ticketingRouter.post(
     const total = tier.priceCents * body.qty;
     const order = await prisma.$transaction(async (tx) => {
       const t = await tx.tier.findUnique({ where: { id: tier.id } });
-      if (t.soldCount + body.qty > t.capacity) throw httpError(409, `Only ${t.capacity - t.soldCount} left in ${t.name}`);
-      await tx.tier.update({ where: { id: t.id }, data: { soldCount: { increment: body.qty } } });
+      if (!(await takeSeats(tx, t, body.qty))) throw httpError(409, `Not enough left in ${t.name}`);
       return tx.order.create({
         data: {
           fanId: fan?.id || null, totalCents: total, subtotalCents: total, feeCents: 0, status: 'paid', paymentRef: `box_${Date.now()}`,

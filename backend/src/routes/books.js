@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireOwner } from '../middleware/auth.js';
+import { csvCell } from '../services/csv.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { profitAndLoss, companyCockpit } from '../services/books.js';
 
@@ -133,10 +134,6 @@ booksRouter.get(
       profitAndLoss(event),
       prisma.expense.findMany({ where: event ? { eventSlug: event } : {}, orderBy: { spentAt: 'asc' } }),
     ]);
-    const cell = (v) => {
-      const s = String(v ?? '');
-      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    };
     const dollars = (c) => (c / 100).toFixed(2);
     const rows = [
       ['Subcurrent P&L', pnl.scope],
@@ -154,6 +151,6 @@ booksRouter.get(
       ['Date', 'Kind', 'Vendor', 'Category', 'Show', 'Amount', 'Note'],
       ...list.map((x) => [x.spentAt.toISOString().slice(0, 10), x.kind, x.vendor, x.category, x.eventSlug || '', dollars(x.amountCents), x.note || '']),
     ];
-    res.type('text/csv').attachment('subcurrent-books.csv').send(rows.map((r) => r.map(cell).join(',')).join('\n') + '\n');
+    res.type('text/csv').attachment('subcurrent-books.csv').send(rows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n');
   })
 );

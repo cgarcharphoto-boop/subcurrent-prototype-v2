@@ -33,6 +33,9 @@ beforeAll(async () => {
     });
   eventId = created.body.id;
   tierId = created.body.tiers[0].id;
+  const draft = await request(app).post('/tickets/purchase').set('Authorization', `Bearer ${fanToken}`).send({ eventId, tierId, qty: 1, holderName: 'x' });
+  expect(draft.status).toBe(409); // drafts aren't on sale
+  await prisma.event.update({ where: { id: eventId }, data: { status: 'on_sale' } });
 });
 
 describe('ticket purchase + door scan, end to end', () => {

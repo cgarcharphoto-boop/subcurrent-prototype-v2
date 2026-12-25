@@ -10,8 +10,19 @@ export const pushRouter = Router();
 
 pushRouter.get('/vapid-public-key', (req, res) => res.json({ key: env.vapidPublicKey }));
 
+// We send requests to this address, so only the browsers' own push services.
+const PUSH_HOSTS = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
+const isPushEndpoint = (v) => {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
 const subSchema = z.object({
-  endpoint: z.string().url(),
+  endpoint: z.string().max(1000).refine(isPushEndpoint, 'Not a browser push address'),
   keys: z.object({ p256dh: z.string(), auth: z.string() }),
 });
 

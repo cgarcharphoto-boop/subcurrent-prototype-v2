@@ -17,7 +17,7 @@
 
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'scx.css?v=1';
+  css.href = 'scx.css?v=2';
   document.head.appendChild(css);
 
   // ---------- helpers ----------

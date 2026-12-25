@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { sign, requireFan, requireOwner, requireAny } from '../middleware/auth.js';
+import { httpUrl, isHttpUrl } from '../services/links.js';
 import { asyncRoute } from '../middleware/errors.js';
 import { notifyFan } from '../services/push.js';
 import { holdReason } from '../services/moderation.js';
@@ -50,7 +51,7 @@ function requireArtist(req, res, next) {
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 function shapeArtist(a, extra = {}) {
-  return { id: a.id, name: a.name, genre: a.genre, bio: a.bio, soundcloudUrl: a.soundcloudUrl, verified: a.verified, ...extra };
+  return { id: a.id, name: a.name, genre: a.genre, bio: a.bio, soundcloudUrl: isHttpUrl(a.soundcloudUrl) ? a.soundcloudUrl : null, verified: a.verified, ...extra };
 }
 
 // Who was on at a moment: the last set that started at or before it.
@@ -282,7 +283,7 @@ artistAuthRouter.patch(
   '/me',
   requireArtist,
   asyncRoute(async (req, res) => {
-    const body = z.object({ bio: z.string().trim().max(500).optional(), soundcloudUrl: z.string().trim().url().max(200).optional().or(z.literal('')), genre: z.string().trim().max(60).optional() }).parse(req.body || {});
+    const body = z.object({ bio: z.string().trim().max(500).optional(), soundcloudUrl: httpUrl(200).optional().or(z.literal('')), genre: z.string().trim().max(60).optional() }).parse(req.body || {});
     const a = await prisma.artist.update({ where: { id: req.auth.sub }, data: { ...body, soundcloudUrl: body.soundcloudUrl === '' ? null : body.soundcloudUrl } });
     res.json({ artist: shapeArtist(a) });
   })
@@ -311,7 +312,7 @@ artistAuthRouter.post(
 const trackAnswerSchema = z.object({
   title: z.string().trim().min(1).max(120),
   byArtist: z.string().trim().min(1).max(120),
-  link: z.string().trim().url().max(300).optional().or(z.literal('')),
+  link: httpUrl(300).optional().or(z.literal('')),
   // Either the moment fans asked about (its request ids), or a time for a track nobody asked about yet.
   requestIds: z.array(z.string()).max(500).optional(),
   playedAt: z.coerce.date().optional(),

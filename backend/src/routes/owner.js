@@ -212,7 +212,7 @@ ownerRouter.get(
   requireOwner,
   asyncRoute(async (req, res) => {
     const [fanCount, upcoming, checkIns] = await Promise.all([
-      prisma.fan.count(),
+      prisma.fan.count({ where: { passwordHash: { not: 'guest' } } }), // sign-ups, not visitors
       prisma.event.count({ where: { status: { in: ['announced', 'on_sale'] } } }),
       prisma.ticket.count({ where: { checkedInAt: { not: null } } }),
     ]);
